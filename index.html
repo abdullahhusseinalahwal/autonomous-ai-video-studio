@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استوديو المونتاج والرسم بالذكاء الاصطناعي المستقل | Autonomous AI Video Studio</title>
+  <style>
+    :root {
+      --bg-main: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --border: rgba(255, 255, 255, 0.1);
+      --primary: #38bdf8;
+      --accent: #a855f7;
+      --gold: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { background: var(--bg-main); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    header {
+      height: 58px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+    .badge-ver { background: rgba(168,85,247,0.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button, select, input[type="text"], textarea {
+      background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: 12px; outline: none;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px; }
+    button:hover { border-color: var(--primary); }
+    button.primary { background: linear-gradient(135deg, #0284c7, #7c3aed); border: none; color: #fff; }
+    button.gold { background: linear-gradient(135deg, #d97706, #b45309); border: none; color: #fff; }
+    button.success { background: #059669; border: none; color: #fff; }
+    button.danger { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+
+    .workspace {
+      flex: 1; display: grid; grid-template-columns: 300px 1fr 290px; overflow: hidden;
+    }
+    .panel {
+      background: var(--bg-panel); border-inline: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto; padding: 12px; gap: 12px;
+    }
+    .panel h3 { font-size: 13px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; color: var(--muted); }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .row > * { flex: 1; }
+
+    .stage-area {
+      background: radial-gradient(circle at center, #131c31 0%, #060911 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 12px; position: relative; overflow: hidden;
+    }
+    #previewCanvas {
+      background: #000; border-radius: 14px; border: 1px solid rgba(255,255,255,0.15);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.75); max-height: 54vh; max-width: 100%; cursor: crosshair;
+    }
+    .stage-controls {
+      margin-top: 10px; display: flex; align-items: center; gap: 8px; background: rgba(17,24,39,0.9);
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+    }
+
+    .timeline {
+      height: 185px; background: #0b101d; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 8px 14px; gap: 8px;
+    }
+    .timeline-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .tracks { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-x: auto; }
+    .track {
+      display: flex; align-items: center; gap: 6px; min-height: 36px;
+      background: rgba(255,255,255,0.03); border-radius: 8px; padding: 4px 8px;
+    }
+    .track-label { width: 85px; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+    .clip {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(168,85,247,0.22));
+      border: 1px solid rgba(56,189,248,0.45); border-radius: 6px; padding: 5px 10px;
+      font-size: 11px; cursor: pointer; white-space: nowrap; transition: 0.15s;
+    }
+    .clip.active { border-color: #f59e0b; background: rgba(245,158,11,0.25); box-shadow: 0 0 12px rgba(245,158,11,0.3); }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px;
+      width: min(860px, 100%); max-height: 85vh; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: right; }
+    th { background: var(--bg-card); color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🎬 استوديو المونتاج والرسم بالذكاء الاصطناعي</span>
+      <span class="badge-ver" id="genBadge">الجيل الذكي v1.0</span>
+    </div>
+    <div class="toolbar">
+      <select id="aspectSelect" title="نسبة العرض">
+        <option value="9:16">9:16 Reels / TikTok</option>
+        <option value="16:9">16:9 YouTube</option>
+        <option value="1:1">1:1 Square</option>
+      </select>
+      <select id="resSelect" title="دقة التصدير">
+        <option value="720">720p HD</option>
+        <option value="1080" selected>1080p Full HD</option>
+      </select>
+      <button class="gold" id="evolveBtn">🧬 تطوير ذاتي (ابتكار نمط)</button>
+      <button id="tableBtn">📋 الجدول الرباعي و SRT</button>
+      <button id="exportCodeBtn">💾 نسخ/تحميل الكود لـ GitHub</button>
+      <button class="success" id="exportVideoBtn">⬇️ تصدير فيديو مباشر</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- لوحة الذكاء الاصطناعي والمخرج الذكي -->
+    <aside class="panel">
+      <h3>🧠 المخرج الذكي المستقل (AI Director)</h3>
+      <div class="field">
+        <label>اكتب فكرة الفيديو أو الموضوع:</label>
+        <textarea id="ideaInput" rows="3" placeholder="مثال: إعلان فاخر لتشكيلة ذهب عيار 21 أو شرح أداة برمجية ذكية..."></textarea>
+      </div>
+      <div class="row">
+        <select id="styleSelect">
+          <option value="luxury">إعلاني فاخر (ذهبي)</option>
+          <option value="tech">تقني نيون (مستقبلي)</option>
+          <option value="edu">تعليمي سريع (واضح)</option>
+          <option value="cinema">وثائقي سينمائي</option>
+        </select>
+        <button class="primary" id="generateScriptBtn">✨ توليد المشاهد</button>
+      </div>
+
+      <h3>🎨 الرسم الحر والنيون على المشهد</h3>
+      <div class="row">
+        <button id="brushToggleBtn">🖌️ تفعيل فرشاة النيون</button>
+        <input type="color" id="brushColor" value="#38bdf8" title="لون الفرشاة" />
+        <button class="danger" id="clearDrawBtn">مسح الرسم</button>
+      </div>
+      <div class="field">
+        <label>رفع صورة خلفية للمشهد الحالي:</label>
+        <input type="file" id="bgImageInput" accept="image/*" />
+      </div>
+
+      <h3>🔊 الصوت والموسيقى التفاعلية</h3>
+      <div class="row">
+        <button id="ttsBtn">🗣️ نطق التعليق الصوتي</button>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;">
+          <input type="checkbox" id="spectrumToggle" checked /> موجات صوتية
+        </label>
+      </div>
+      <div class="field">
+        <label>إضافة ملف صوتي / موسيقى (MP3/WAV):</label>
+        <input type="file" id="audioInput" accept="audio/*" />
+      </div>
+    </aside>
+
+    <!-- شاشة العرض السينمائية -->
+    <main class="stage-area">
+      <canvas id="previewCanvas" width="540" height="960"></canvas>
+      <div class="stage-controls">
+        <button class="primary" id="playPauseBtn">▶️ تشغيل</button>
+        <button id="restartBtn">⏮️ البداية</button>
+        <span id="timeDisplay" style="font-size:12px;min-width:90px;text-align:center;">0.0s / 0.0s</span>
+      </div>
+    </main>
+
+    <!-- لوحة خصائص المشهد المحدد -->
+    <aside class="panel">
+      <h3>⚙️ خصائص المشهد المحدد</h3>
+      <div class="field">
+        <label>العنوان الرئيسي على الشاشة:</label>
+        <input type="text" id="sceneTitleInput" />
+      </div>
+      <div class="field">
+        <label>نص التعليق الصوتي (Voiceover):</label>
+        <textarea id="sceneVoiceInput" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>الوصف البصري وحركة الكاميرا:</label>
+        <textarea id="sceneVisualInput" rows="2"></textarea>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>المدة (ثواني):</label>
+          <input type="text" id="sceneDurInput" />
+        </div>
+        <div class="field">
+          <label>الخلفية المولّدة:</label>
+          <select id="sceneBgType">
+            <option value="particles">جسيمات ضوئية</option>
+            <option value="grid">شبكة هندسية</option>
+            <option value="waves">أمواج طاقة</option>
+            <option value="gold">بريق ذهبي فاخر</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>لون النص:</label>
+          <input type="color" id="sceneColorInput" value="#ffffff" />
+        </div>
+        <div class="field">
+          <label>الانتقال:</label>
+          <select id="sceneTransition">
+            <option value="fade">تلاشي ناعم (Fade)</option>
+            <option value="zoom">تكبير سينمائي (Zoom)</option>
+            <option value="slide">انزلاق سريع (Slide)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button class="primary" id="addSceneBtn">➕ إضافة مشهد</button>
+        <button class="danger" id="delSceneBtn">🗑️ حذف المشهد</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- الخط الزمني متعدد المسارات -->
+  <section class="timeline">
+    <div class="timeline-header">
+      <span>🎞️ الخط الزمني متعدد المسارات (Multi-Track Timeline)</span>
+      <span id="statusText" style="color:var(--success);font-size:11px;">● الحفظ التلقائي مفعل</span>
+    </div>
+    <div class="tracks" id="timelineTracks"></div>
+  </section>
+
+  <!-- نافذة الجدول الرباعي وملف الترجمة SRT -->
+  <div class="modal" id="tableModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>📋 خطة الفيديو (جدول 4 أعمدة) + ملف الترجمة SRT</h3>
+        <div class="row" style="flex:0;">
+          <button class="primary" id="downloadSrtBtn">⬇️ تحميل ملف .SRT</button>
+          <button class="danger" id="closeModalBtn">إغلاق</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>رقم المشهد</th>
+            <th>المدة</th>
+            <th>نص التعليق الصوتي (Voiceover)</th>
+            <th>الوصف البصري والحركة</th>
+          </tr>
+        </thead>
+        <tbody id="storyboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "autonomous_ai_video_studio_v1";
+    let state = {
+      generation: 1.0,
+      aspect: "9:16",
+      selectedIndex: 0,
+      scenes: [
+        { duration: 4, title: "لماذا تفشل أول 4 ثوانٍ؟", voice: "أغلب الفيديوهات القصيرة تفشل في أول أربع ثوانٍ لأن البداية ضبابية.", visual: "دخول سريع مع جسيمات ضوئية وعنوان بارز", bgType: "particles", color: "#ffffff", transition: "zoom", strokes: [], img: null },
+        { duration: 6, title: "خطاف + توقيت + حركة", voice: "قسّم فكرتك إلى مشاهد واضحة وحدد مدة كل لقطة بدقة قبل المونتاج.", visual: "شبكة هندسية متحركة مع إبراز العناصر الأساسية", bgType: "grid", color: "#38bdf8", transition: "slide", strokes: [], img: null },
+        { duration: 6, title: "رسم وتأثير بصري مباشر", voice: "أضف لمساتك البصرية والرسومات المتحركة لتثبيت انتباه المشاهد.", visual: "أمواج طاقة متفاعلة مع النص الرئيسي", bgType: "waves", color: "#f59e0b", transition: "fade", strokes: [], img: null },
+        { duration: 5, title: "صدّر فيديوك بضغطة زر", voice: "احفظ مشروعك وصدّر الفيديو النهائي بجودة عالية في ثوانٍ.", visual: "إضاءة ذهبية فاخرة في المنتصف", bgType: "gold", color: "#ffffff", transition: "zoom", strokes: [], img: null }
+      ]
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.scenes && parsed.scenes.length) {
+          state = { ...state, ...parsed, scenes: parsed.scenes.map(s => ({ ...s, img: null })) };
+        }
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        const serializable = {
+          ...state,
+          scenes: state.scenes.map(({ img, ...rest }) => rest)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+      } catch (e) {}
+    }
+
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d");
+    let playing = false;
+    let currentTime = 0;
+    let lastTs = 0;
+    let brushActive = false;
+    let drawing = false;
+    let currentStroke = null;
+    let audioEl = null;
+
+    function getTotalDuration() {
+      return state.scenes.reduce((acc, s) => acc + (Number(s.duration) || 3), 0);
+    }
+
+    function updateCanvasSize() {
+      const res = Number(document.getElementById("resSelect").value) || 1080;
+      if (state.aspect === "9:16") { canvas.width = Math.round(res * 9 / 16); canvas.height = res; }
+      else if (state.aspect === "16:9") { canvas.width = res; canvas.height = Math.round(res * 9 / 16); }
+      else { canvas.width = res; canvas.height = res; }
+    }
+
+    function renderTimeline() {
+      const tracks = document.getElementById("timelineTracks");
+      tracks.innerHTML = "";
+      const definitions = [
+        { label: "V1 المشاهد", key: "title" },
+        { label: "T1 النصوص", key: "voice" },
+        { label: "D1 الرسم", key: "bgType" }
+      ];
+      definitions.forEach(def => {
+        const row = document.createElement("div");
+        row.className = "track";
+        const lbl = document.createElement("div");
+        lbl.className = "track-label";
+        lbl.textContent = def.label;
+        row.appendChild(lbl);
+
+        state.scenes.forEach((sc, idx) => {
+          const clip = document.createElement("div");
+          clip.className = "clip" + (idx === state.selectedIndex ? " active" : "");
+          clip.style.flex = String(sc.duration || 3);
+          const txt = String(sc[def.key] || "");
+          clip.textContent = `${idx + 1}. ${txt.slice(0, 22)}${txt.length > 22 ? "..." : ""} (${sc.duration}s)`;
+          clip.onclick = () => {
+            state.selectedIndex = idx;
+            syncInspector();
+            renderTimeline();
+          };
+          row.appendChild(clip);
+        });
+        tracks.appendChild(row);
+      });
+    }
+
+    function syncInspector() {
+      const sc = state.scenes[state.selectedIndex] || state.scenes[0];
+      if (!sc) return;
+      document.getElementById("sceneTitleInput").value = sc.title || "";
+      document.getElementById("sceneVoiceInput").value = sc.voice || "";
+      document.getElementById("sceneVisualInput").value = sc.visual || "";
+      document.getElementById("sceneDurInput").value = sc.duration || 4;
+      document.getElementById("sceneBgType").value = sc.bgType || "particles";
+      document.getElementById("sceneColorInput").value = sc.color || "#ffffff";
+      document.getElementById("sceneTransition").value = sc.transition || "fade";
+      document.getElementById("genBadge").textContent = `الجيل الذكي v${state.generation.toFixed(1)}`;
+    }
+
+    function getSceneAtTime(t) {
+      let acc = 0;
+      for (let i = 0; i < state.scenes.length; i++) {
+        const d = Number(state.scenes[i].duration) || 3;
+        if (t <= acc + d || i === state.scenes.length - 1) {
+          return { scene: state.scenes[i], index: i, localTime: Math.max(0, t - acc), progress: Math.min(1, Math.max(0, (t - acc) / d)) };
+        }
+        acc += d;
+      }
+      return { scene: state.scenes[0], index: 0, localTime: 0, progress: 0 };
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      const words = String(text || "").split(" ");
+      let line = "";
+      const lines = [];
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + " ";
+        if (context.measureText(testLine).width > maxWidth && n > 0) {
+          lines.push(line.trim());
+          line = words[n] + " ";
+        } else {
+          line = testLine;
+        }
+      }
+      lines.push(line.trim());
+      const startY = y - ((lines.length - 1) * lineHeight) / 2;
+      lines.forEach((l, i) => context.fillText(l, x, startY + i * lineHeight));
+    }
+
+    function drawFrame(t) {
+      const { scene, index, progress } = getSceneAtTime(t);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // الخلفية الأساسية
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      if (scene.bgType === "gold") {
+        grad.addColorStop(0, "#1c1405"); grad.addColorStop(1, "#090704");
+      } else if (scene.bgType === "grid") {
+        grad.addColorStop(0, "#09192f"); grad.addColorStop(1, "#050a14");
+      } else {
+        grad.addColorStop(0, "#111827"); grad.addColorStop(1, "#060912");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // صورة مرفوعة مع حركة Ken Burns
+      if (scene.img) {
+        const scale = 1 + progress * 0.08;
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(scene.img, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      }
+
+      // رسومات مولّدة حياً
+      ctx.save();
+      if (scene.bgType === "particles" || scene.bgType === "gold") {
+        for (let i = 0; i < 28; i++) {
+          const px = ((i * 97 + t * 45) % w);
+          const py = ((i * 151 + Math.sin(t + i) * 60 + h) % h);
+          ctx.beginPath();
+          ctx.fillStyle = scene.bgType === "gold" ? "rgba(245,158,11,0.35)" : "rgba(56,189,248,0.35)";
+          ctx.arc(px, py, (i % 4) + 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (scene.bgType === "grid") {
+        ctx.strokeStyle = "rgba(56,189,248,0.14)";
+        ctx.lineWidth = 1;
+        const step = Math.round(w / 10);
+        const offset = (t * 30) % step;
+        for (let x = offset; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = offset; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      } else if (scene.bgType === "waves") {
+        ctx.strokeStyle = "rgba(168,85,247,0.4)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 12) {
+          const y = h * 0.72 + Math.sin(x * 0.015 + t * 4) * 35;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // الرسوم الحرة المتحركة تدريجياً (Animated Stroke Reveal)
+      (scene.strokes || []).forEach(st => {
+        if (!st.points || st.points.length < 2) return;
+        const maxPts = Math.max(2, Math.floor(st.points.length * Math.min(1, progress * 1.6)));
+        ctx.save();
+        ctx.strokeStyle = st.color || "#38bdf8";
+        ctx.shadowColor = st.color || "#38bdf8";
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = Math.max(4, w * 0.008);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (let i = 0; i < maxPts; i++) {
+          const pt = st.points[i];
+          if (i === 0) ctx.moveTo(pt.x * w, pt.y * h);
+          else ctx.lineTo(pt.x * w, pt.y * h);
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // انتقالات النص
+      ctx.save();
+      let alpha = 1, scale = 1, offsetY = 0;
+      if (scene.transition === "fade") alpha = Math.min(1, progress * 4);
+      if (scene.transition === "zoom") scale = 0.9 + Math.min(0.1, progress * 0.4);
+      if (scene.transition === "slide") offsetY = (1 - Math.min(1, progress * 4)) * 40;
+
+      ctx.globalAlpha = alpha;
+      ctx.translate(w / 2, h * 0.45 + offsetY);
+      ctx.scale(scale, scale);
+
+      // شارة رقم المشهد
+      ctx.fillStyle = "rgba(56,189,248,0.2)";
+      const badgeW = w * 0.34, badgeH = h * 0.042;
+      ctx.fillRect(-badgeW / 2, -h * 0.16, badgeW, badgeH);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = `bold ${Math.round(w * 0.028)}px Tahoma, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(`المشهد ${index + 1}`, 0, -h * 0.16 + badgeH * 0.68);
+
+      // العنوان الرئيسي
+      ctx.fillStyle = scene.color || "#ffffff";
+      ctx.font = `800 ${Math.round(w * 0.058)}px Tahoma, sans-serif`;
+      wrapText(ctx, scene.title, 0, 0, w * 0.84, Math.round(w * 0.075));
+
+      // نص التعليق الصوتي السفلي (Captions)
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = `500 ${Math.round(w * 0.034)}px Tahoma, sans-serif`;
+      wrapText(ctx, scene.voice, 0, h * 0.18, w * 0.82, Math.round(w * 0.048));
+      ctx.restore();
+
+      // الموجات الصوتية التفاعلية
+      if (document.getElementById("spectrumToggle").checked) {
+        const bars = 24;
+        const barW = (w * 0.6) / bars;
+        const startX = w * 0.2;
+        for (let b = 0; b < bars; b++) {
+          const bh = (Math.abs(Math.sin(t * 7 + b * 0.6)) * 0.7 + 0.2) * (h * 0.045);
+          ctx.fillStyle = b % 2 === 0 ? "#38bdf8" : "#a855f7";
+          ctx.fillRect(startX + b * barW, h * 0.88 - bh, barW * 0.65, bh);
+        }
+      }
+
+      // شريط التقدم السفلي
+      const total = getTotalDuration();
+      ctx.fillStyle = "rgba(255,255,255,0.15)";
+      ctx.fillRect(0, h - 8, w, 8);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(0, h - 8, w * (t / Math.max(0.1, total)), 8);
+
+      document.getElementById("timeDisplay").textContent = `${t.toFixed(1)}s / ${total.toFixed(1)}s`;
+    }
+
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+      if (playing) {
+        currentTime += dt;
+        const total = getTotalDuration();
+        if (currentTime >= total) {
+          currentTime = 0;
+          playing = false;
+          document.getElementById("playPauseBtn").textContent = "▶️ تشغيل";
+        }
+      }
+      drawFrame(currentTime);
+      requestAnimationFrame(loop);
+    }
+
+    // الرسم الحر بالماوس واللمس
+    function getNormPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      if (!brushActive) return;
+      drawing = true;
+      const sc = state.scenes[state.selectedIndex];
+      currentStroke = { color: document.getElementById("brushColor").value, points: [getNormPos(e)] };
+      sc.strokes = sc.strokes || [];
+      sc.strokes.push(currentStroke);
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!drawing || !currentStroke) return;
+      currentStroke.points.push(getNormPos(e));
+    });
+    window.addEventListener("pointerup", () => {
+      if (drawing) { drawing = false; currentStroke = null; saveState(); }
+    });
+
+    // أحداث التحكم
+    document.getElementById("playPauseBtn").onclick = () => {
+      playing = !playing;
+      document.getElementById("playPauseBtn").textContent = playing ? "⏸️ إيقاف مؤقت" : "▶️ تشغيل";
+      if (audioEl) { playing ? audioEl.play() : audioEl.pause(); }
+    };
+    document.getElementById("restartBtn").onclick = () => {
+      currentTime = 0;
+      if (audioEl) audioEl.currentTime = 0;
+    };
+    document.getElementById("aspectSelect").onchange = e => { state.aspect = e.target.value; updateCanvasSize(); saveState(); };
+    document.getElementById("resSelect").onchange = () => updateCanvasSize();
+
+    document.getElementById("brushToggleBtn").onclick = e => {
+      brushActive = !brushActive;
+      e.target.textContent = brushActive ? "✅ الفرشاة مفعّلة (ارسم الآن)" : "🖌️ تفعيل فرشاة النيون";
+    };
+    document.getElementById("clearDrawBtn").onclick = () => {
+      state.scenes[state.selectedIndex].strokes = [];
+      saveState();
+    };
+
+    // ربط حقول التعديل
+    ["sceneTitleInput", "sceneVoiceInput", "sceneVisualInput", "sceneDurInput", "sceneBgType", "sceneColorInput", "sceneTransition"].forEach(id => {
+      document.getElementById(id).oninput = () => {
+        const sc = state.scenes[state.selectedIndex];
+        sc.title = document.getElementById("sceneTitleInput").value;
+        sc.voice = document.getElementById("sceneVoiceInput").value;
+        sc.visual = document.getElementById("sceneVisualInput").value;
+        sc.duration = Math.max(1, Number(document.getElementById("sceneDurInput").value) || 4);
+        sc.bgType = document.getElementById("sceneBgType").value;
+        sc.color = document.getElementById("sceneColorInput").value;
+        sc.transition = document.getElementById("sceneTransition").value;
+        renderTimeline();
+        saveState();
+      };
+    });
+
+    document.getElementById("addSceneBtn").onclick = () => {
+      state.scenes.push({ duration: 4, title: "مشهد جديد", voice: "اكتب نص التعليق الصوتي هنا", visual: "حركة كاميرا ناعمة", bgType: "particles", color: "#ffffff", transition: "fade", strokes: [], img: null });
+      state.selectedIndex = state.scenes.length - 1;
+      syncInspector(); renderTimeline(); saveState();
+    };
+    document.getElementById("delSceneBtn").onclick = () => {
+      if (state.scenes.length <= 1) return;
+      state.scenes.splice(state.selectedIndex, 1);
+      state.selectedIndex = Math.max(0, state.selectedIndex - 1);
+      syncInspector(); renderTimeline(); saveState();
+    };
+
+    // المخرج الذكي المستقل
+    document.getElementById("generateScriptBtn").onclick = () => {
+      const idea = document.getElementById("ideaInput").value.trim() || "مشروع إبداعي متكامل";
+      const style = document.getElementById("styleSelect").value;
+      const bgMap = { luxury: "gold", tech: "grid", edu: "particles", cinema: "waves" };
+      const colMap = { luxury: "#f59e0b", tech: "#38bdf8", edu: "#ffffff", cinema: "#e2e8f0" };
+      const bg = bgMap[style] || "particles";
+      const col = colMap[style] || "#ffffff";
+
+      state.scenes = [
+        { duration: 4, title: idea.slice(0, 32), voice: `اكتشف كيف يغير ${idea} تجربتك من اللحظة الأولى.`, visual: "دخول بصري قوي مع إضاءة مركزة", bgType: bg, color: col, transition: "zoom", strokes: [], img: null },
+        { duration: 6, title: "لماذا هذا الخيار مختلف؟", voice: "تصميم دقيق، سرعة في التنفيذ، ونتائج ملموسة في كل تفصيل.", visual: "حركة عناصر متزامنة مع النص", bgType: "grid", color: "#ffffff", transition: "slide", strokes: [], img: null },
+        { duration: 5, title: "ابدأ التجربة الآن", voice: "اجعل خطوتك القادمة أكثر احترافية ووضوحاً اليوم.", visual: "لقطة ختامية هادئة مع شعار واضح", bgType: bg, color: col, transition: "fade", strokes: [], img: null }
+      ];
+      state.selectedIndex = 0;
+      currentTime = 0;
+      syncInspector(); renderTimeline(); saveState();
+    };
+
+    // التطور الذاتي
+    document.getElementById("evolveBtn").onclick = () => {
+      state.generation = Number((state.generation + 0.1).toFixed(1));
+      const palettes = ["#38bdf8", "#f59e0b", "#a855f7", "#10b981", "#f43f5e"];
+      const bgs = ["particles", "grid", "waves", "gold"];
+      const transitions = ["fade", "zoom", "slide"];
+      state.scenes.forEach((sc, i) => {
+        sc.color = palettes[(i + Math.round(state.generation * 10)) % palettes.length];
+        sc.bgType = bgs[(i + Math.round(state.generation * 10)) % bgs.length];
+        sc.transition = transitions[(i + Math.round(state.generation * 10)) % transitions.length];
+      });
+      syncInspector(); renderTimeline(); saveState();
+    };
+
+    // الناطق الصوتي العربي
+    document.getElementById("ttsBtn").onclick = () => {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const sc = state.scenes[state.selectedIndex];
+      const utter = new SpeechSynthesisUtterance(sc.voice || sc.title);
+      utter.lang = "ar-SA";
+      window.speechSynthesis.speak(utter);
+    };
+
+    // رفع صورة خلفية أو ملف صوتي
+    document.getElementById("bgImageInput").onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => { state.scenes[state.selectedIndex].img = img; };
+      img.src = URL.createObjectURL(file);
+    };
+    document.getElementById("audioInput").onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      audioEl = new Audio(URL.createObjectURL(file));
+    };
+
+    // الجدول الرباعي وملف SRT
+    document.getElementById("tableBtn").onclick = () => {
+      const tbody = document.getElementById("storyboardBody");
+      tbody.innerHTML = "";
+      let acc = 0;
+      state.scenes.forEach((sc, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${i + 1}</td><td>${acc}–${acc + sc.duration} ث</td><td>${sc.voice}</td><td>${sc.visual}</td>`;
+        tbody.appendChild(tr);
+        acc += sc.duration;
+      });
+      document.getElementById("tableModal").classList.add("open");
+    };
+    document.getElementById("closeModalBtn").onclick = () => document.getElementById("tableModal").classList.remove("open");
+
+    document.getElementById("downloadSrtBtn").onclick = () => {
+      let acc = 0, srt = "";
+      const fmt = s => {
+        const h = String(Math.floor(s / 3600)).padStart(2, "0");
+        const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+        const sec = String(Math.floor(s % 60)).padStart(2, "0");
+        return `${h}:${m}:${sec},000`;
+      };
+      state.scenes.forEach((sc, i) => {
+        srt += `${i + 1}\n${fmt(acc)} --> ${fmt(acc + sc.duration)}\n${sc.voice}\n\n`;
+        acc += sc.duration;
+      });
+      const blob = new Blob([srt], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "subtitles.srt";
+      a.click();
+    };
+
+    // تصدير الكود لرفعه على GitHub
+    document.getElementById("exportCodeBtn").onclick = () => {
+      const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "index.html";
+      a.click();
+    };
+
+    // تصدير فيديو مباشر MediaRecorder
+    document.getElementById("exportVideoBtn").onclick = async () => {
+      const btn = document.getElementById("exportVideoBtn");
+      btn.textContent = "⏳ جارٍ تصدير الفيديو...";
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "ai-studio-video.webm";
+        a.click();
+        btn.textContent = "⬇️ تصدير فيديو مباشر";
+      };
+      currentTime = 0;
+      playing = true;
+      recorder.start();
+      setTimeout(() => {
+        playing = false;
+        recorder.stop();
+      }, getTotalDuration() * 1000);
+    };
+
+    updateCanvasSize();
+    syncInspector();
+    renderTimeline();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
