@@ -1,744 +1,1506 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>استوديو المونتاج والرسم بالذكاء الاصطناعي المستقل | Autonomous AI Video Studio</title>
-  <style>
-    :root {
-      --bg-main: #090d16;
-      --bg-panel: #111827;
-      --bg-card: #1e293b;
-      --border: rgba(255, 255, 255, 0.1);
-      --primary: #38bdf8;
-      --accent: #a855f7;
-      --gold: #f59e0b;
-      --success: #10b981;
-      --danger: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { background: var(--bg-main); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    header {
-      height: 58px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 10px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
-    .badge-ver { background: rgba(168,85,247,0.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); padding: 2px 8px; border-radius: 999px; font-size: 11px; }
-    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    button, select, input[type="text"], textarea {
-      background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 6px 12px; font-size: 12px; outline: none;
-    }
-    button { cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px; }
-    button:hover { border-color: var(--primary); }
-    button.primary { background: linear-gradient(135deg, #0284c7, #7c3aed); border: none; color: #fff; }
-    button.gold { background: linear-gradient(135deg, #d97706, #b45309); border: none; color: #fff; }
-    button.success { background: #059669; border: none; color: #fff; }
-    button.danger { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>الاستوديو الذكي للفيديو | AI Video Studio v2</title>
+<style>
+/* ===================== التصميم العام ===================== */
+:root{
+  --bg-main:#070b14; --bg-panel:#0f172a; --bg-card:#16213a; --bg-input:#1b2740;
+  --border:rgba(148,163,184,.16); --border-strong:rgba(148,163,184,.3);
+  --primary:#38bdf8; --accent:#a855f7; --gold:#f59e0b; --success:#10b981; --danger:#ef4444;
+  --text:#f1f5f9; --muted:#94a3b8;
+  --grad-primary:linear-gradient(135deg,#0284c7,#7c3aed);
+  --grad-gold:linear-gradient(135deg,#d97706,#b45309);
+  --radius:10px; --shadow:0 12px 40px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",Tahoma,system-ui,sans-serif}
+html,body{height:100%}
+body{background:var(--bg-main);color:var(--text);display:flex;flex-direction:column;overflow:hidden}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
 
-    .workspace {
-      flex: 1; display: grid; grid-template-columns: 300px 1fr 290px; overflow: hidden;
-    }
-    .panel {
-      background: var(--bg-panel); border-inline: 1px solid var(--border);
-      display: flex; flex-direction: column; overflow-y: auto; padding: 12px; gap: 12px;
-    }
-    .panel h3 { font-size: 13px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-    .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 11px; color: var(--muted); }
-    .row { display: flex; gap: 6px; align-items: center; }
-    .row > * { flex: 1; }
+/* ===================== الترويسة ===================== */
+header{min-height:58px;background:linear-gradient(180deg,#101b33,#0c1526);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:8px 16px;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px}
+.badge-ver{background:rgba(168,85,247,.18);color:#d8b4fe;border:1px solid rgba(168,85,247,.4);
+  padding:2px 10px;border-radius:999px;font-size:11px;white-space:nowrap}
+.toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 
-    .stage-area {
-      background: radial-gradient(circle at center, #131c31 0%, #060911 100%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 12px; position: relative; overflow: hidden;
-    }
-    #previewCanvas {
-      background: #000; border-radius: 14px; border: 1px solid rgba(255,255,255,0.15);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.75); max-height: 54vh; max-width: 100%; cursor: crosshair;
-    }
-    .stage-controls {
-      margin-top: 10px; display: flex; align-items: center; gap: 8px; background: rgba(17,24,39,0.9);
-      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-    }
+/* ===================== عناصر التحكم ===================== */
+button,select,input[type=text],input[type=number],textarea{
+  background:var(--bg-input);color:var(--text);border:1px solid var(--border);
+  border-radius:8px;padding:6px 12px;font-size:12px;outline:none;transition:.18s}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+button:hover{border-color:var(--primary);transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+button.primary{background:var(--grad-primary);border:none;color:#fff}
+button.gold{background:var(--grad-gold);border:none;color:#fff}
+button.success{background:#059669;border:none;color:#fff}
+button.danger{background:rgba(239,68,68,.15);color:#fca5a5;border-color:rgba(239,68,68,.4)}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+input[type=color]{width:34px;height:30px;border:1px solid var(--border);border-radius:8px;background:var(--bg-input);cursor:pointer;padding:2px}
+input[type=range]{accent-color:var(--primary);cursor:pointer}
+input[type=file]{font-size:11px;color:var(--muted);max-width:100%}
 
-    .timeline {
-      height: 185px; background: #0b101d; border-top: 1px solid var(--border);
-      display: flex; flex-direction: column; padding: 8px 14px; gap: 8px;
-    }
-    .timeline-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-    .tracks { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-x: auto; }
-    .track {
-      display: flex; align-items: center; gap: 6px; min-height: 36px;
-      background: rgba(255,255,255,0.03); border-radius: 8px; padding: 4px 8px;
-    }
-    .track-label { width: 85px; font-size: 11px; color: var(--muted); flex-shrink: 0; }
-    .clip {
-      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(168,85,247,0.22));
-      border: 1px solid rgba(56,189,248,0.45); border-radius: 6px; padding: 5px 10px;
-      font-size: 11px; cursor: pointer; white-space: nowrap; transition: 0.15s;
-    }
-    .clip.active { border-color: #f59e0b; background: rgba(245,158,11,0.25); box-shadow: 0 0 12px rgba(245,158,11,0.3); }
+/* ===================== منطقة العمل ===================== */
+.workspace{flex:1;display:grid;grid-template-columns:305px 1fr 295px;overflow:hidden;min-height:0}
+.panel{background:var(--bg-panel);border-inline-start:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;padding:12px;gap:12px;min-height:0}
+.panel:first-child{border-inline-start:none;border-inline-end:1px solid var(--border)}
+.panel h3{font-size:13px;color:var(--primary);border-bottom:1px solid var(--border);padding-bottom:6px;
+  display:flex;align-items:center;gap:6px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:var(--muted)}
+.row{display:flex;gap:6px;align-items:center}
+.row>*{flex:1;min-width:0}
+.hint{font-size:10px;color:var(--muted);line-height:1.6}
+.kbd{background:#1e293b;border:1px solid var(--border-strong);border-radius:5px;padding:1px 6px;font-size:10px;font-family:monospace}
 
-    .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
-      align-items: center; justify-content: center; z-index: 50; padding: 20px;
-    }
-    .modal.open { display: flex; }
-    .modal-box {
-      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px;
-      width: min(860px, 100%); max-height: 85vh; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { border: 1px solid var(--border); padding: 8px; text-align: right; }
-    th { background: var(--bg-card); color: var(--primary); }
-  </style>
+/* ===================== المسرح ===================== */
+.stage-area{background:radial-gradient(circle at 50% 35%,#131c31 0%,#05080f 75%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;position:relative;overflow:hidden;min-height:0}
+#previewCanvas{background:#000;border-radius:14px;border:1px solid rgba(255,255,255,.15);
+  box-shadow:var(--shadow);max-height:56vh;max-width:96%;cursor:crosshair;touch-action:none}
+.transport{margin-top:10px;display:flex;align-items:center;gap:8px;background:rgba(15,23,42,.92);
+  padding:6px 14px;border-radius:999px;border:1px solid var(--border);flex-wrap:wrap;justify-content:center}
+.transport input[type=range]{width:170px}
+#timeDisplay{font-size:12px;min-width:96px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+
+/* ===================== الخط الزمني ===================== */
+.timeline{background:#0a0f1d;border-top:1px solid var(--border);display:flex;flex-direction:column;height:196px}
+.timeline-header{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 14px 2px}
+#statusText{color:var(--success);font-size:11px}
+.tl-scroll{flex:1;overflow-x:auto;overflow-y:hidden;position:relative;margin:0 14px 10px;border:1px solid var(--border);border-radius:8px;background:#0d1424}
+.ruler{height:24px;position:relative;border-bottom:1px solid var(--border);margin-inline-start:88px;
+  background:repeating-linear-gradient(90deg,rgba(148,163,184,.08) 0 1px,transparent 1px 60px);cursor:pointer}
+.ruler .tick{position:absolute;top:0;font-size:9px;color:var(--muted);transform:translateX(-50%);padding-top:4px;pointer-events:none}
+.ruler .tick::before{content:"";position:absolute;top:0;right:50%;width:1px;height:6px;background:#475569}
+.tracks-wrap{position:relative;padding:6px 0;display:flex;flex-direction:column;gap:5px}
+.track{display:flex;align-items:stretch;gap:6px;min-height:38px;padding:0 8px}
+.track-label{width:72px;font-size:10px;color:var(--muted);flex-shrink:0;display:flex;align-items:center;gap:4px}
+.clip{position:absolute;height:34px;top:2px;
+  background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(168,85,247,.22));
+  border:1px solid rgba(56,189,248,.45);border-radius:6px;font-size:11px;cursor:grab;user-select:none;
+  display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden;transition:box-shadow .15s}
+.clip:hover{border-color:var(--primary)}
+.clip.active{border-color:var(--gold);background:rgba(245,158,11,.25);box-shadow:0 0 12px rgba(245,158,11,.35)}
+.clip.dragging{opacity:.5;cursor:grabbing}
+.clip.drop-target{border-color:var(--success);box-shadow:0 0 0 2px rgba(16,185,129,.5)}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:#f43f5e;box-shadow:0 0 8px rgba(244,63,94,.8);
+  pointer-events:none;z-index:5}
+.playhead::before{content:"";position:absolute;top:-1px;right:-5px;border:6px solid transparent;border-top:8px solid #f43f5e}
+
+/* ===================== النوافذ والتنبيهات ===================== */
+.modal{position:fixed;inset:0;background:rgba(2,6,16,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;backdrop-filter:blur(4px)}
+.modal.open{display:flex}
+.modal-box{background:var(--bg-panel);border:1px solid var(--border-strong);border-radius:14px;
+  width:min(880px,100%);max-height:85vh;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+.modal-box h3{color:var(--primary);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid var(--border);padding:8px;text-align:right}
+th{background:var(--bg-card);color:var(--primary)}
+#toast{position:fixed;bottom:16px;inset-inline-start:16px;background:#0f172a;border:1px solid var(--border-strong);
+  border-inline-start:3px solid var(--primary);padding:10px 16px;border-radius:10px;font-size:12px;z-index:99;
+  opacity:0;transform:translateY(12px);transition:.3s;pointer-events:none;max-width:320px;box-shadow:var(--shadow)}
+#toast.show{opacity:1;transform:translateY(0)}
+.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;font-size:12px}
+.shortcuts div{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center}
+
+/* ===================== استجابة الشاشات ===================== */
+@media (max-width:1100px){
+  body{overflow:auto}
+  .workspace{grid-template-columns:1fr;overflow:visible}
+  .panel{border:none;border-top:1px solid var(--border);max-height:none}
+  #previewCanvas{max-height:48vh}
+  .timeline{height:220px}
+}
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span>🎬 استوديو المونتاج والرسم بالذكاء الاصطناعي</span>
-      <span class="badge-ver" id="genBadge">الجيل الذكي v1.0</span>
-    </div>
-    <div class="toolbar">
-      <select id="aspectSelect" title="نسبة العرض">
-        <option value="9:16">9:16 Reels / TikTok</option>
-        <option value="16:9">16:9 YouTube</option>
-        <option value="1:1">1:1 Square</option>
-      </select>
-      <select id="resSelect" title="دقة التصدير">
-        <option value="720">720p HD</option>
-        <option value="1080" selected>1080p Full HD</option>
-      </select>
-      <button class="gold" id="evolveBtn">🧬 تطوير ذاتي (ابتكار نمط)</button>
-      <button id="tableBtn">📋 الجدول الرباعي و SRT</button>
-      <button id="exportCodeBtn">💾 نسخ/تحميل الكود لـ GitHub</button>
-      <button class="success" id="exportVideoBtn">⬇️ تصدير فيديو مباشر</button>
-    </div>
-  </header>
+<header>
+  <div class="brand">
+    <span>🎬 الاستوديو الذكي للفيديو والأنيميشن</span>
+    <span class="badge-ver" id="genBadge">الجيل الذكي v2.0</span>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="projectNameInput" value="مشروعي الأول" style="max-width:130px" title="اسم المشروع"/>
+    <select id="aspectSelect" title="نسبة العرض">
+      <option value="9:16">9:16 ريلز / تيك توك</option>
+      <option value="16:9">16:9 يوتيوب</option>
+      <option value="1:1">1:1 مربع</option>
+      <option value="4:5">4:5 إنستغرام</option>
+    </select>
+    <select id="resSelect" title="الدقة">
+      <option value="720">720p</option>
+      <option value="1080" selected>1080p</option>
+      <option value="1440">1440p</option>
+      <option value="2160">4K</option>
+    </select>
+    <select id="fpsSelect" title="الإطارات/ثانية">
+      <option value="24">24 fps</option>
+      <option value="30" selected>30 fps</option>
+      <option value="60">60 fps</option>
+    </select>
+    <select id="formatSelect" title="صيغة التصدير">
+      <option value="webm" selected>WebM</option>
+      <option value="mp4">MP4 (إن دعمها المتصفح)</option>
+    </select>
+    <button id="undoBtn" title="تراجع Ctrl+Z">↩️ تراجع</button>
+    <button id="redoBtn" title="إعادة Ctrl+Y">↪️ إعادة</button>
+    <button class="gold" id="evolveBtn">🧬 تطوير ذاتي</button>
+    <button id="tableBtn">📋 الجدول + SRT</button>
+    <button id="saveProjectBtn">💾 حفظ المشروع</button>
+    <button id="loadProjectBtn">📂 فتح مشروع</button>
+    <input type="file" id="loadProjectInput" accept="application/json" hidden/>
+    <button id="exportCodeBtn">⬇️ تنزيل الكود</button>
+    <button class="success" id="exportVideoBtn">🎬 تصدير الفيديو</button>
+    <button class="ghost" id="helpBtn">❓</button>
+  </div>
+</header>
 
-  <div class="workspace">
-    <!-- لوحة الذكاء الاصطناعي والمخرج الذكي -->
-    <aside class="panel">
-      <h3>🧠 المخرج الذكي المستقل (AI Director)</h3>
+<div class="workspace">
+  <!-- ============ اللوحة اليمنى: المخرج الذكي والأدوات ============ -->
+  <aside class="panel">
+    <h3>🧠 المخرج الذكي (AI Director)</h3>
+    <div class="field">
+      <label>فكرة الفيديو أو الموضوع:</label>
+      <textarea id="ideaInput" rows="3" placeholder="مثال: إعلان فاخر لعطر شرقي، أو شرح قناة يوتيوب عن الذكاء الاصطناعي..."></textarea>
+    </div>
+    <div class="row">
+      <select id="styleSelect">
+        <option value="luxury">إعلاني فاخر</option>
+        <option value="tech">تقني نيون</option>
+        <option value="edu">تعليمي سريع</option>
+        <option value="cinema">سينمائي وثائقي</option>
+        <option value="energetic">حماسي شبابي</option>
+      </select>
+      <button class="primary" id="generateScriptBtn">✨ توليد</button>
+    </div>
+    <div class="field">
+      <label>عدد المشاهد: <span id="sceneCountLabel">5</span></label>
+      <input type="range" id="sceneCountInput" min="2" max="10" value="5"/>
+    </div>
+    <div class="row">
+      <button data-preset="ad" class="ghost">🛍️ إعلان منتج</button>
+      <button data-preset="tutorial" class="ghost">🎓 شرح تعليمي</button>
+      <button data-preset="intro" class="ghost">📺 مقدمة قناة</button>
+      <button data-preset="app" class="ghost">📱 عرض تطبيق</button>
+    </div>
+
+    <h3>🎨 الرسم الحر والنيون</h3>
+    <div class="row">
+      <button id="brushToggleBtn">🖌️ فرشاة</button>
+      <input type="color" id="brushColor" value="#38bdf8" title="اللون"/>
+      <button class="danger" id="clearDrawBtn">🧹 مسح</button>
+    </div>
+    <div class="field">
+      <label>سماكة الفرشاة: <span id="brushSizeLabel">6</span></label>
+      <input type="range" id="brushSize" min="2" max="30" value="6"/>
+    </div>
+    <div class="field">
+      <label>رفع صورة خلفية للمشهد الحالي:</label>
+      <input type="file" id="bgImageInput" accept="image/*"/>
+    </div>
+
+    <h3>🔊 الصوت والموسيقى</h3>
+    <div class="row">
+      <button id="ttsBtn">🗣️ نطق المشهد</button>
+      <button id="ttsAllBtn">🔊 نطق الكل</button>
+    </div>
+    <div class="field">
+      <label>الصوت:</label>
+      <select id="voiceSelect"><option value="">افتراضي النظام</option></select>
+    </div>
+    <div class="field">
+      <label>سرعة النطق: <span id="voiceRateLabel">1.0</span></label>
+      <input type="range" id="voiceRate" min="0.5" max="2" step="0.1" value="1"/>
+    </div>
+    <div class="field">
+      <label>موسيقى خلفية (MP3/WAV):</label>
+      <input type="file" id="audioInput" accept="audio/*"/>
+    </div>
+    <div class="field">
+      <label>مستوى الموسيقى: <span id="musicVolumeLabel">80%</span> — تُدمج في الفيديو المصدَّر ✅</label>
+      <input type="range" id="musicVolume" min="0" max="1" step="0.05" value="0.8"/>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:11px">
+      <input type="checkbox" id="spectrumToggle" checked/> إظهار الموجات الصوتية المرئية
+    </label>
+  </aside>
+
+  <!-- ============ المسرح المركزي ============ -->
+  <main class="stage-area">
+    <canvas id="previewCanvas" width="540" height="960"></canvas>
+    <div class="transport">
+      <button class="primary" id="playPauseBtn">▶️ تشغيل</button>
+      <button id="restartBtn" title="إعادة للبداية">⏮️</button>
+      <input type="range" id="seekSlider" min="0" max="100" step="0.01" value="0" title="التنقل في الزمن"/>
+      <span id="timeDisplay">0.0 / 0.0 ث</span>
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px">
+        <input type="checkbox" id="loopToggle"/> تكرار
+      </label>
+    </div>
+  </main>
+
+  <!-- ============ لوحة خصائص المشهد ============ -->
+  <aside class="panel">
+    <h3>⚙️ خصائص المشهد المحدد</h3>
+    <div class="field"><label>العنوان على الشاشة:</label><input type="text" id="sceneTitleInput"/></div>
+    <div class="field"><label>التعليق الصوتي (Voiceover):</label><textarea id="sceneVoiceInput" rows="3"></textarea></div>
+    <div class="field"><label>الوصف البصري / حركة الكاميرا:</label><textarea id="sceneVisualInput" rows="2"></textarea></div>
+    <div class="row">
+      <div class="field"><label>المدة (ثوانٍ):</label><input type="number" id="sceneDurInput" min="1" max="120"/></div>
       <div class="field">
-        <label>اكتب فكرة الفيديو أو الموضوع:</label>
-        <textarea id="ideaInput" rows="3" placeholder="مثال: إعلان فاخر لتشكيلة ذهب عيار 21 أو شرح أداة برمجية ذكية..."></textarea>
-      </div>
-      <div class="row">
-        <select id="styleSelect">
-          <option value="luxury">إعلاني فاخر (ذهبي)</option>
-          <option value="tech">تقني نيون (مستقبلي)</option>
-          <option value="edu">تعليمي سريع (واضح)</option>
-          <option value="cinema">وثائقي سينمائي</option>
+        <label>الخلفية المولّدة:</label>
+        <select id="sceneBgType">
+          <option value="particles">جسيمات ضوئية</option>
+          <option value="starfield">سديم النجوم</option>
+          <option value="grid">شبكة هندسية</option>
+          <option value="waves">أمواج طاقة</option>
+          <option value="gold">بريق ذهبي فاخر</option>
+          <option value="aurora">أضواء الشفق</option>
+          <option value="rain">مطر نيون</option>
+          <option value="snow">ثلج متلألئ</option>
+          <option value="bokeh">بوكيه ضوئي</option>
+          <option value="glitch">تشويش رقمي</option>
+          <option value="none">بدون خلفية</option>
         </select>
-        <button class="primary" id="generateScriptBtn">✨ توليد المشاهد</button>
       </div>
-
-      <h3>🎨 الرسم الحر والنيون على المشهد</h3>
-      <div class="row">
-        <button id="brushToggleBtn">🖌️ تفعيل فرشاة النيون</button>
-        <input type="color" id="brushColor" value="#38bdf8" title="لون الفرشاة" />
-        <button class="danger" id="clearDrawBtn">مسح الرسم</button>
-      </div>
-      <div class="field">
-        <label>رفع صورة خلفية للمشهد الحالي:</label>
-        <input type="file" id="bgImageInput" accept="image/*" />
-      </div>
-
-      <h3>🔊 الصوت والموسيقى التفاعلية</h3>
-      <div class="row">
-        <button id="ttsBtn">🗣️ نطق التعليق الصوتي</button>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;">
-          <input type="checkbox" id="spectrumToggle" checked /> موجات صوتية
-        </label>
-      </div>
-      <div class="field">
-        <label>إضافة ملف صوتي / موسيقى (MP3/WAV):</label>
-        <input type="file" id="audioInput" accept="audio/*" />
-      </div>
-    </aside>
-
-    <!-- شاشة العرض السينمائية -->
-    <main class="stage-area">
-      <canvas id="previewCanvas" width="540" height="960"></canvas>
-      <div class="stage-controls">
-        <button class="primary" id="playPauseBtn">▶️ تشغيل</button>
-        <button id="restartBtn">⏮️ البداية</button>
-        <span id="timeDisplay" style="font-size:12px;min-width:90px;text-align:center;">0.0s / 0.0s</span>
-      </div>
-    </main>
-
-    <!-- لوحة خصائص المشهد المحدد -->
-    <aside class="panel">
-      <h3>⚙️ خصائص المشهد المحدد</h3>
-      <div class="field">
-        <label>العنوان الرئيسي على الشاشة:</label>
-        <input type="text" id="sceneTitleInput" />
-      </div>
-      <div class="field">
-        <label>نص التعليق الصوتي (Voiceover):</label>
-        <textarea id="sceneVoiceInput" rows="3"></textarea>
-      </div>
-      <div class="field">
-        <label>الوصف البصري وحركة الكاميرا:</label>
-        <textarea id="sceneVisualInput" rows="2"></textarea>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>المدة (ثواني):</label>
-          <input type="text" id="sceneDurInput" />
-        </div>
-        <div class="field">
-          <label>الخلفية المولّدة:</label>
-          <select id="sceneBgType">
-            <option value="particles">جسيمات ضوئية</option>
-            <option value="grid">شبكة هندسية</option>
-            <option value="waves">أمواج طاقة</option>
-            <option value="gold">بريق ذهبي فاخر</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>لون النص:</label>
-          <input type="color" id="sceneColorInput" value="#ffffff" />
-        </div>
-        <div class="field">
-          <label>الانتقال:</label>
-          <select id="sceneTransition">
-            <option value="fade">تلاشي ناعم (Fade)</option>
-            <option value="zoom">تكبير سينمائي (Zoom)</option>
-            <option value="slide">انزلاق سريع (Slide)</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <button class="primary" id="addSceneBtn">➕ إضافة مشهد</button>
-        <button class="danger" id="delSceneBtn">🗑️ حذف المشهد</button>
-      </div>
-    </aside>
-  </div>
-
-  <!-- الخط الزمني متعدد المسارات -->
-  <section class="timeline">
-    <div class="timeline-header">
-      <span>🎞️ الخط الزمني متعدد المسارات (Multi-Track Timeline)</span>
-      <span id="statusText" style="color:var(--success);font-size:11px;">● الحفظ التلقائي مفعل</span>
     </div>
-    <div class="tracks" id="timelineTracks"></div>
-  </section>
-
-  <!-- نافذة الجدول الرباعي وملف الترجمة SRT -->
-  <div class="modal" id="tableModal">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>📋 خطة الفيديو (جدول 4 أعمدة) + ملف الترجمة SRT</h3>
-        <div class="row" style="flex:0;">
-          <button class="primary" id="downloadSrtBtn">⬇️ تحميل ملف .SRT</button>
-          <button class="danger" id="closeModalBtn">إغلاق</button>
-        </div>
+    <div class="row">
+      <div class="field"><label>لون النص:</label><input type="color" id="sceneColorInput" value="#ffffff"/></div>
+      <div class="field">
+        <label>حركة النص:</label>
+        <select id="sceneTextAnim">
+          <option value="fade">تلاشي ناعم</option>
+          <option value="zoom">تكبير سينمائي</option>
+          <option value="slide">انزلاق من الأسفل</option>
+          <option value="typewriter">آلة كاتبة</option>
+          <option value="bounce">قفزة حماسية</option>
+          <option value="glitch">تشويش رقمي</option>
+        </select>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>رقم المشهد</th>
-            <th>المدة</th>
-            <th>نص التعليق الصوتي (Voiceover)</th>
-            <th>الوصف البصري والحركة</th>
-          </tr>
-        </thead>
-        <tbody id="storyboardBody"></tbody>
-      </table>
+    </div>
+    <div class="row">
+      <div class="field"><label>حجم الخط: <span id="fontSizeLabel">6</span>%</label><input type="range" id="sceneFontSize" min="3" max="14" value="6"/></div>
+      <div class="field"><label>موضع النص: <span id="textYLabel">45</span>%</label><input type="range" id="sceneTextY" min="15" max="80" value="45"/></div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>حركة الصورة (Ken Burns):</label>
+        <select id="sceneKenBurns">
+          <option value="none">ثابتة</option>
+          <option value="in">تقريب</option>
+          <option value="out">إبعاد</option>
+          <option value="left">تحريك لليسار</option>
+          <option value="right">تحريك لليمين</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>نمط الترجمة:</label>
+        <select id="subtitleStyle">
+          <option value="bar">شريط خلفي</option>
+          <option value="outline">حدود واضحة</option>
+          <option value="none">بدون</option>
+        </select>
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:11px">
+      <input type="checkbox" id="sceneShowSubtitle" checked/> إظهار نص التعليق على الشاشة
+    </label>
+
+    <h3>🏷️ العلامة المائية</h3>
+    <div class="row">
+      <input type="text" id="watermarkText" value="AI Studio" placeholder="نص العلامة"/>
+      <select id="watermarkPos" style="max-width:110px">
+        <option value="br">أسفل يمين</option>
+        <option value="bl">أسفل يسار</option>
+        <option value="tr">أعلى يمين</option>
+        <option value="tl">أعلى يسار</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px;flex:0">
+        <input type="checkbox" id="watermarkToggle" checked/> تفعيل
+      </label>
+    </div>
+
+    <h3>🎞️ إدارة المشاهد</h3>
+    <div class="row">
+      <button class="primary" id="addSceneBtn">➕ إضافة</button>
+      <button id="dupSceneBtn">📄 تكرار</button>
+      <button class="danger" id="delSceneBtn">🗑️ حذف</button>
+    </div>
+    <p class="hint">💡 اسحب المقاطع في الخط الزمني لإعادة ترتيب المشاهد. انقر على المسطرة للانتقال لأي ثانية. اضغط <span class="kbd">مسافة</span> للتشغيل/الإيقاف.</p>
+  </aside>
+</div>
+
+<!-- ============ الخط الزمني ============ -->
+<section class="timeline">
+  <div class="timeline-header">
+    <span>🎞️ الخط الزمني متعدد المسارات — اسحب المقاطع لإعادة الترتيب</span>
+    <span id="statusText">● الحفظ التلقائي مفعّل</span>
+  </div>
+  <div class="tl-scroll">
+    <div class="ruler" id="ruler"></div>
+    <div class="tracks-wrap" id="tracksWrap">
+      <div class="playhead" id="playhead" style="right:auto;left:0"></div>
+      <div class="track" data-track="0"><div class="track-label">🎬 المشاهد</div></div>
+      <div class="track" data-track="1"><div class="track-label">💬 النصوص</div></div>
+      <div class="track" data-track="2"><div class="track-label">✏️ الرسم</div></div>
     </div>
   </div>
+</section>
 
-  <script>
-    const STORAGE_KEY = "autonomous_ai_video_studio_v1";
-    let state = {
-      generation: 1.0,
-      aspect: "9:16",
-      selectedIndex: 0,
-      scenes: [
-        { duration: 4, title: "لماذا تفشل أول 4 ثوانٍ؟", voice: "أغلب الفيديوهات القصيرة تفشل في أول أربع ثوانٍ لأن البداية ضبابية.", visual: "دخول سريع مع جسيمات ضوئية وعنوان بارز", bgType: "particles", color: "#ffffff", transition: "zoom", strokes: [], img: null },
-        { duration: 6, title: "خطاف + توقيت + حركة", voice: "قسّم فكرتك إلى مشاهد واضحة وحدد مدة كل لقطة بدقة قبل المونتاج.", visual: "شبكة هندسية متحركة مع إبراز العناصر الأساسية", bgType: "grid", color: "#38bdf8", transition: "slide", strokes: [], img: null },
-        { duration: 6, title: "رسم وتأثير بصري مباشر", voice: "أضف لمساتك البصرية والرسومات المتحركة لتثبيت انتباه المشاهد.", visual: "أمواج طاقة متفاعلة مع النص الرئيسي", bgType: "waves", color: "#f59e0b", transition: "fade", strokes: [], img: null },
-        { duration: 5, title: "صدّر فيديوك بضغطة زر", voice: "احفظ مشروعك وصدّر الفيديو النهائي بجودة عالية في ثوانٍ.", visual: "إضاءة ذهبية فاخرة في المنتصف", bgType: "gold", color: "#ffffff", transition: "zoom", strokes: [], img: null }
-      ]
-    };
+<!-- ============ نافذة الجدول الرباعي ============ -->
+<div class="modal" id="tableModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h3>📋 خطة الفيديو (4 أعمدة) + الترجمة SRT</h3>
+      <div class="row" style="flex:0">
+        <button class="primary" id="downloadSrtBtn">⬇️ تحميل SRT</button>
+        <button class="danger" id="closeModalBtn">إغلاق</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>المدة</th><th>التعليق الصوتي</th><th>الوصف البصري</th></tr></thead>
+      <tbody id="storyboardBody"></tbody>
+    </table>
+  </div>
+</div>
 
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.scenes && parsed.scenes.length) {
-          state = { ...state, ...parsed, scenes: parsed.scenes.map(s => ({ ...s, img: null })) };
-        }
+<!-- ============ نافذة المساعدة ============ -->
+<div class="modal" id="helpModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>❓ الاختصارات والمساعدة</h3>
+      <button class="danger" id="closeHelpBtn">إغلاق</button>
+    </div>
+    <div class="shortcuts">
+      <div><span>تشغيل / إيقاف</span><span class="kbd">Space</span></div>
+      <div><span>تقديم / رجوع ثانية</span><span class="kbd">→ / ←</span></div>
+      <div><span>تقديم / رجوع 5 ثوانٍ</span><span class="kbd">Shift + → / ←</span></div>
+      <div><span>تراجع</span><span class="kbd">Ctrl + Z</span></div>
+      <div><span>إعادة</span><span class="kbd">Ctrl + Y</span></div>
+      <div><span>حذف المشهد المحدد</span><span class="kbd">Delete</span></div>
+      <div><span>إضافة مشهد</span><span class="kbd">N</span></div>
+    </div>
+    <p class="hint">
+      • كل شيء يعمل داخل المتصفح دون خوادم أو مفاتيح API، وبياناتك تُحفظ محليًا فقط.<br/>
+      • عند تصدير الفيديو تُدمج الموسيقى المرفوعة تلقائيًا في الملف الناتج (في المتصفحات الداعمة).<br/>
+      • صيغة MP4 تعتمد على دعم متصفحك؛ إن لم تكن مدعومة يُصدَّر WebM تلقائيًا.<br/>
+      • النطق الصوتي (TTS) يعمل أثناء المعاينة ولا يُسجَّل داخل ملف الفيديو.
+    </p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   الاستوديو الذكي للفيديو v2 — نواة التطبيق
+   أقسام الكود: الحالة ➜ الحفظ ➜ التاريخ ➜ المحرك ➜ الخط الزمني ➜ الميزات
+   ===================================================================== */
+
+/* ----------------------- 1) الحالة والتهيئة ----------------------- */
+const STORAGE_KEY = "aaivs_v2";
+const OLD_KEY = "autonomous_ai_video_studio_v1";
+
+function defaultScenes(){
+  return [
+    { duration:4, title:"لماذا تفشل أول 4 ثوانٍ؟", voice:"أغلب الفيديوهات القصيرة تفشل في أول أربع ثوانٍ لأن البداية ضبابية.", visual:"دخول سريع مع جسيمات ضوئية وعنوان بارز", bgType:"particles", color:"#ffffff", textAnim:"zoom", fontSize:6, textY:45, kenBurns:"none", showSubtitle:true, strokes:[], img:null },
+    { duration:5, title:"خطاف + توقيت + حركة", voice:"قسّم فكرتك إلى مشاهد واضحة وحدد مدة كل لقطة بدقة قبل المونتاج.", visual:"شبكة هندسية متحركة مع إبراز العناصر", bgType:"grid", color:"#38bdf8", textAnim:"slide", fontSize:6, textY:45, kenBurns:"none", showSubtitle:true, strokes:[], img:null },
+    { duration:5, title:"رسم وتأثير بصري مباشر", voice:"أضف لمساتك البصرية والرسومات المتحركة لتثبيت انتباه المشاهد.", visual:"أمواج طاقة متفاعلة مع النص الرئيسي", bgType:"waves", color:"#f59e0b", textAnim:"typewriter", fontSize:6, textY:45, kenBurns:"none", showSubtitle:true, strokes:[], img:null },
+    { duration:4, title:"أصوات وإيقاع متزامن", voice:"اختر موسيقى تناسب الإيقاع واضبط مستواها قبل التصدير النهائي.", visual:"موجات صوتية متفاعلة مع الموسيقى", bgType:"aurora", color:"#a855f7", textAnim:"fade", fontSize:6, textY:45, kenBurns:"none", showSubtitle:true, strokes:[], img:null },
+    { duration:5, title:"صدّر فيديوك بضغطة زر", voice:"احفظ مشروعك وصدّر الفيديو النهائي بجودة عالية في ثوانٍ.", visual:"إضاءة ذهبية فاخرة في المنتصف", bgType:"gold", color:"#ffffff", textAnim:"bounce", fontSize:6, textY:45, kenBurns:"none", showSubtitle:true, strokes:[], img:null }
+  ];
+}
+
+function defaultState(){
+  return {
+    version:2, generation:2.0, projectName:"مشروعي الأول",
+    aspect:"9:16", resolution:1080, fps:30, format:"webm",
+    selectedIndex:0, loop:false,
+    musicVolume:0.8, voiceRate:1, voiceName:"",
+    showWatermark:true, watermarkText:"AI Studio", watermarkPos:"br",
+    subtitleStyle:"bar", showSpectrum:true,
+    scenes:defaultScenes()
+  };
+}
+
+let state = defaultState();
+
+function normalizeScene(s){
+  return Object.assign({ duration:4, title:"مشهد", voice:"", visual:"", bgType:"particles",
+    color:"#ffffff", textAnim:"fade", fontSize:6, textY:45, kenBurns:"none",
+    showSubtitle:true, strokes:[], img:null }, s || {});
+}
+
+/* تحميل الحالة من التخزين المحلي (v2 أو ترقية v1) */
+(function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const p = JSON.parse(raw);
+      if(p && Array.isArray(p.scenes) && p.scenes.length){
+        state = Object.assign(defaultState(), p);
+        state.scenes = p.scenes.map(normalizeScene);
+        return;
       }
-    } catch (e) {}
-
-    function saveState() {
-      try {
-        const serializable = {
-          ...state,
-          scenes: state.scenes.map(({ img, ...rest }) => rest)
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
-      } catch (e) {}
     }
-
-    const canvas = document.getElementById("previewCanvas");
-    const ctx = canvas.getContext("2d");
-    let playing = false;
-    let currentTime = 0;
-    let lastTs = 0;
-    let brushActive = false;
-    let drawing = false;
-    let currentStroke = null;
-    let audioEl = null;
-
-    function getTotalDuration() {
-      return state.scenes.reduce((acc, s) => acc + (Number(s.duration) || 3), 0);
+    const old = localStorage.getItem(OLD_KEY); /* ترقية تلقائية من الإصدار القديم */
+    if(old){
+      const p = JSON.parse(old);
+      if(p && Array.isArray(p.scenes)){
+        state.scenes = p.scenes.map(s => normalizeScene({
+          duration:s.duration, title:s.title, voice:s.voice, visual:s.visual,
+          bgType:s.bgType, color:s.color, textAnim:(s.transition==="zoom"?"zoom":s.transition==="slide"?"slide":"fade"),
+          strokes:s.strokes||[]
+        }));
+        if(p.aspect) state.aspect = p.aspect;
+        if(p.generation) state.generation = Math.max(2, p.generation);
+        state.selectedIndex = 0;
+      }
     }
+  }catch(e){ /* تجاهل البيانات التالفة */ }
+})();
 
-    function updateCanvasSize() {
-      const res = Number(document.getElementById("resSelect").value) || 1080;
-      if (state.aspect === "9:16") { canvas.width = Math.round(res * 9 / 16); canvas.height = res; }
-      else if (state.aspect === "16:9") { canvas.width = res; canvas.height = Math.round(res * 9 / 16); }
-      else { canvas.width = res; canvas.height = res; }
-    }
-
-    function renderTimeline() {
-      const tracks = document.getElementById("timelineTracks");
-      tracks.innerHTML = "";
-      const definitions = [
-        { label: "V1 المشاهد", key: "title" },
-        { label: "T1 النصوص", key: "voice" },
-        { label: "D1 الرسم", key: "bgType" }
-      ];
-      definitions.forEach(def => {
-        const row = document.createElement("div");
-        row.className = "track";
-        const lbl = document.createElement("div");
-        lbl.className = "track-label";
-        lbl.textContent = def.label;
-        row.appendChild(lbl);
-
-        state.scenes.forEach((sc, idx) => {
-          const clip = document.createElement("div");
-          clip.className = "clip" + (idx === state.selectedIndex ? " active" : "");
-          clip.style.flex = String(sc.duration || 3);
-          const txt = String(sc[def.key] || "");
-          clip.textContent = `${idx + 1}. ${txt.slice(0, 22)}${txt.length > 22 ? "..." : ""} (${sc.duration}s)`;
-          clip.onclick = () => {
-            state.selectedIndex = idx;
-            syncInspector();
-            renderTimeline();
-          };
-          row.appendChild(clip);
-        });
-        tracks.appendChild(row);
+/* ----------------------- 2) الحفظ التلقائي ----------------------- */
+let saveTimer = null;
+function saveState(immediate){
+  clearTimeout(saveTimer);
+  const doSave = () => {
+    try{
+      const serializable = Object.assign({}, state, {
+        scenes: state.scenes.map(({img, ...rest}) => rest)
       });
-    }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+      const d = new Date();
+      document.getElementById("statusText").textContent =
+        "● تم الحفظ " + d.toLocaleTimeString("ar", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+    }catch(e){}
+  };
+  if(immediate) doSave(); else saveTimer = setTimeout(doSave, 400);
+}
 
-    function syncInspector() {
-      const sc = state.scenes[state.selectedIndex] || state.scenes[0];
-      if (!sc) return;
-      document.getElementById("sceneTitleInput").value = sc.title || "";
-      document.getElementById("sceneVoiceInput").value = sc.voice || "";
-      document.getElementById("sceneVisualInput").value = sc.visual || "";
-      document.getElementById("sceneDurInput").value = sc.duration || 4;
-      document.getElementById("sceneBgType").value = sc.bgType || "particles";
-      document.getElementById("sceneColorInput").value = sc.color || "#ffffff";
-      document.getElementById("sceneTransition").value = sc.transition || "fade";
-      document.getElementById("genBadge").textContent = `الجيل الذكي v${state.generation.toFixed(1)}`;
-    }
+/* ----------------------- 3) التاريخ: تراجع / إعادة ----------------------- */
+const history = { stack:[], index:-1, limit:80 };
+function snapshot(){ return JSON.stringify(Object.assign({}, state, { scenes: state.scenes.map(({img, ...r}) => r) })); }
+function pushHistory(){
+  history.stack = history.stack.slice(0, history.index + 1);
+  history.stack.push(snapshot());
+  if(history.stack.length > history.limit) history.stack.shift();
+  history.index = history.stack.length - 1;
+  updateHistoryButtons();
+}
+function applySnapshot(snap){
+  const p = JSON.parse(snap);
+  const imgs = state.scenes.map(s => s.img); /* الاحتفاظ بالصور المرفوعة في الجلسة */
+  state = Object.assign(defaultState(), p);
+  state.scenes = p.scenes.map((s, i) => normalizeScene(Object.assign(s, { img: imgs[i] || null })));
+  syncAll();
+}
+function undo(){ if(history.index > 0){ history.index--; applySnapshot(history.stack[history.index]); updateHistoryButtons(); toast("↩️ تم التراجع"); } }
+function redo(){ if(history.index < history.stack.length - 1){ history.index++; applySnapshot(history.stack[history.index]); updateHistoryButtons(); toast("↪️ تمت الإعادة"); } }
+function updateHistoryButtons(){
+  document.getElementById("undoBtn").disabled = history.index <= 0;
+  document.getElementById("redoBtn").disabled = history.index >= history.stack.length - 1;
+}
 
-    function getSceneAtTime(t) {
-      let acc = 0;
-      for (let i = 0; i < state.scenes.length; i++) {
-        const d = Number(state.scenes[i].duration) || 3;
-        if (t <= acc + d || i === state.scenes.length - 1) {
-          return { scene: state.scenes[i], index: i, localTime: Math.max(0, t - acc), progress: Math.min(1, Math.max(0, (t - acc) / d)) };
-        }
-        acc += d;
+/* ----------------------- 4) أدوات مساعدة ----------------------- */
+const canvas = document.getElementById("previewCanvas");
+const ctx = canvas.getContext("2d");
+const $ = id => document.getElementById(id);
+let playing = false, currentTime = 0, lastTs = 0;
+let brushActive = false, drawing = false, currentStroke = null, brushSize = 6;
+let musicAudioEl = null, musicObjectUrl = null, exporting = false;
+
+function toast(msg, ms=2600){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+function getTotalDuration(){ return state.scenes.reduce((a, s) => a + (Number(s.duration) || 3), 0); }
+
+function updateCanvasSize(){
+  const res = Number(state.resolution) || 1080;
+  if(state.aspect === "9:16"){ canvas.width = Math.round(res * 9 / 16); canvas.height = res; }
+  else if(state.aspect === "16:9"){ canvas.width = res; canvas.height = Math.round(res * 9 / 16); }
+  else if(state.aspect === "4:5"){ canvas.width = Math.round(res * 4 / 5); canvas.height = res; }
+  else { canvas.width = res; canvas.height = res; }
+}
+
+function getSceneAtTime(t){
+  let acc = 0;
+  for(let i = 0; i < state.scenes.length; i++){
+    const d = Number(state.scenes[i].duration) || 3;
+    if(t <= acc + d || i === state.scenes.length - 1){
+      return { scene: state.scenes[i], index:i,
+        localTime: Math.max(0, t - acc),
+        progress: Math.min(1, Math.max(0, (t - acc) / d)) };
+    }
+    acc += d;
+  }
+  return { scene: state.scenes[0], index:0, localTime:0, progress:0 };
+}
+
+function wrapText(context, text, x, y, maxWidth, lineHeight){
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  if(!words.length) return;
+  let line = ""; const lines = [];
+  for(let n = 0; n < words.length; n++){
+    const test = line + words[n] + " ";
+    if(context.measureText(test).width > maxWidth && n > 0){ lines.push(line.trim()); line = words[n] + " "; }
+    else line = test;
+  }
+  lines.push(line.trim());
+  const startY = y - ((lines.length - 1) * lineHeight) / 2;
+  lines.forEach((l, i) => context.fillText(l, x, startY + i * lineHeight));
+}
+
+/* مولد أرقام شبه عشوائية ثابت (لتأثير التشويش) */
+function seededRand(seed){ const x = Math.sin(seed * 999.7) * 10000; return x - Math.floor(x); }
+/* ----------------------- 5) محرك الرسم ----------------------- */
+function drawBackground(scene, t, w, h){
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  const type = scene.bgType;
+  if(type === "gold"){ g.addColorStop(0,"#1c1405"); g.addColorStop(1,"#080603"); }
+  else if(type === "grid"){ g.addColorStop(0,"#091a30"); g.addColorStop(1,"#050a14"); }
+  else if(type === "aurora"){ g.addColorStop(0,"#071427"); g.addColorStop(1,"#120a24"); }
+  else if(type === "rain"){ g.addColorStop(0,"#0a1220"); g.addColorStop(1,"#05070d"); }
+  else if(type === "snow"){ g.addColorStop(0,"#0e1626"); g.addColorStop(1,"#0a0f1a"); }
+  else if(type === "glitch"){ g.addColorStop(0,"#12060a"); g.addColorStop(1,"#05070d"); }
+  else { g.addColorStop(0,"#111827"); g.addColorStop(1,"#060912"); }
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  if(type === "particles" || type === "gold"){
+    const col = type === "gold" ? "245,158,11" : "56,189,248";
+    for(let i = 0; i < 30; i++){
+      const px = ((i * 97 + t * 46) % w);
+      const py = ((i * 151 + Math.sin(t * 1.3 + i) * 60 + h) % h);
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(" + col + "," + (0.22 + (i % 3) * 0.08) + ")";
+      ctx.arc(px, py, (i % 4) + 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if(type === "starfield"){
+    for(let i = 0; i < 90; i++){
+      const speed = 0.15 + (i % 5) * 0.08;
+      const px = (i * 137.5) % w;
+      const py = ((i * 89.3 + t * speed * 40) % h);
+      const r = ((i * 7) % 3) * 0.7 + 0.4;
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(226,232,240," + (0.25 + ((i % 7) / 7) * 0.6) + ")";
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const nx = w * 0.5 + Math.sin(t * 0.4) * w * 0.2;
+    const ny = h * 0.3 + Math.cos(t * 0.3) * h * 0.06;
+    const neb = ctx.createRadialGradient(nx, ny, 0, nx, ny, w * 0.45);
+    neb.addColorStop(0, "rgba(168,85,247,0.22)"); neb.addColorStop(1, "rgba(168,85,247,0)");
+    ctx.fillStyle = neb; ctx.fillRect(0, 0, w, h);
+  } else if(type === "grid"){
+    ctx.strokeStyle = "rgba(56,189,248,0.14)"; ctx.lineWidth = 1;
+    const step = Math.round(w / 10), off = (t * 30) % step;
+    for(let x = off; x < w; x += step){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for(let y = off; y < h; y += step){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  } else if(type === "waves"){
+    const cols = ["168,85,247","56,189,248","244,63,94"];
+    cols.forEach((c, k) => {
+      ctx.strokeStyle = "rgba(" + c + "," + (0.5 - k * 0.12) + ")"; ctx.lineWidth = 3 - k * 0.7;
+      ctx.beginPath();
+      for(let x = 0; x <= w; x += 12){
+        const y = h * (0.68 + k * 0.05) + Math.sin(x * 0.015 + t * (3 + k)) * (34 - k * 8);
+        if(x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
-      return { scene: state.scenes[0], index: 0, localTime: 0, progress: 0 };
-    }
-
-    function wrapText(context, text, x, y, maxWidth, lineHeight) {
-      const words = String(text || "").split(" ");
-      let line = "";
-      const lines = [];
-      for (let n = 0; n < words.length; n++) {
-        const testLine = line + words[n] + " ";
-        if (context.measureText(testLine).width > maxWidth && n > 0) {
-          lines.push(line.trim());
-          line = words[n] + " ";
-        } else {
-          line = testLine;
-        }
+      ctx.stroke();
+    });
+  } else if(type === "aurora"){
+    const bands = [["16,185,129","#10b981"],["56,189,248","#38bdf8"],["168,85,247","#a855f7"]];
+    bands.forEach((b, k) => {
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for(let x = 0; x <= w; x += 14){
+        const y = h * (0.25 + k * 0.14) + Math.sin(x * 0.008 + t * 0.9 + k * 2) * h * 0.07;
+        ctx.lineTo(x, y);
       }
-      lines.push(line.trim());
-      const startY = y - ((lines.length - 1) * lineHeight) / 2;
-      lines.forEach((l, i) => context.fillText(l, x, startY + i * lineHeight));
+      ctx.lineTo(w, h); ctx.closePath();
+      const gr = ctx.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, "rgba(" + b[0] + ",0.30)"); gr.addColorStop(1, "rgba(" + b[0] + ",0)");
+      ctx.fillStyle = gr; ctx.fill();
+    });
+  } else if(type === "rain"){
+    for(let i = 0; i < 70; i++){
+      const px = (i * 53.7) % w;
+      const len = 12 + (i % 4) * 6;
+      const py = ((i * 91.1 + t * (260 + (i % 5) * 60)) % (h + len)) - len;
+      ctx.strokeStyle = "rgba(56,189,248," + (0.18 + (i % 4) * 0.07) + ")";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 2, py + len); ctx.stroke();
     }
+  } else if(type === "snow"){
+    for(let i = 0; i < 55; i++){
+      const px = ((i * 71.3) + Math.sin(t * 0.8 + i) * 30 + w) % w;
+      const py = ((i * 113.7 + t * (22 + (i % 4) * 12)) % h);
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(241,245,249," + (0.3 + (i % 3) * 0.15) + ")";
+      ctx.arc(px, py, 1 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if(type === "bokeh"){
+    for(let i = 0; i < 16; i++){
+      const px = (i * 199.3) % w;
+      const py = ((i * 149.9 + Math.sin(t * 0.5 + i * 1.7) * 40 + h) % h);
+      const r = 18 + (i % 5) * 14;
+      const hue = ["56,189,248","168,85,247","245,158,11"][i % 3];
+      const rg = ctx.createRadialGradient(px, py, 0, px, py, r);
+      rg.addColorStop(0, "rgba(" + hue + ",0.28)"); rg.addColorStop(1, "rgba(" + hue + ",0)");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if(type === "glitch"){
+    const rows = 7;
+    for(let r = 0; r < rows; r++){
+      const bandY = (r / rows) * h;
+      const bandH = h / rows;
+      const shift = (seededRand(r + Math.floor(t * 9)) - 0.5) * w * 0.05;
+      ctx.fillStyle = "rgba(" + (r % 2 ? "244,63,94" : "56,189,248") + ",0.08)";
+      ctx.fillRect(shift, bandY, w, bandH * 0.55);
+    }
+  }
+  ctx.restore();
+}
 
-    function drawFrame(t) {
-      const { scene, index, progress } = getSceneAtTime(t);
-      const w = canvas.width, h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+/* حركة الصورة المرفوعة (Ken Burns) */
+function drawSceneImage(scene, progress, w, h){
+  if(!scene.img) return;
+  const kb = scene.kenBurns || "none";
+  let scale = 1, dx = 0;
+  if(kb === "in") scale = 1 + progress * 0.10;
+  else if(kb === "out") scale = 1.10 - progress * 0.10;
+  else if(kb === "left"){ scale = 1.08; dx = (progress - 0.5) * w * 0.06; }
+  else if(kb === "right"){ scale = 1.08; dx = (0.5 - progress) * w * 0.06; }
+  else scale = 1.04;
+  ctx.save();
+  ctx.translate(w / 2 + dx, h / 2);
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = 0.6;
+  ctx.drawImage(scene.img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
 
-      // الخلفية الأساسية
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      if (scene.bgType === "gold") {
-        grad.addColorStop(0, "#1c1405"); grad.addColorStop(1, "#090704");
-      } else if (scene.bgType === "grid") {
-        grad.addColorStop(0, "#09192f"); grad.addColorStop(1, "#050a14");
+/* حركات النص */
+function textTransform(anim, progress, t){
+  let alpha = 1, scale = 1, offsetY = 0, offsetX = 0;
+  const ease = 1 - Math.pow(1 - Math.min(1, progress * 3), 3); /* easeOutCubic للدخول */
+  if(anim === "fade") alpha = Math.min(1, progress * 4);
+  else if(anim === "zoom") scale = 0.86 + ease * 0.19;
+  else if(anim === "slide") offsetY = (1 - ease) * h * 0.08;
+  else if(anim === "bounce") scale = 1 + Math.sin(progress * Math.PI * 3) * 0.14 * (1 - progress);
+  else if(anim === "glitch"){
+    const cell = Math.floor(t * 12);
+    offsetX = (seededRand(cell) - 0.5) * w * 0.014;
+    alpha = seededRand(cell + 5) > 0.12 ? 1 : 0.65;
+  }
+  return { alpha, scale, offsetY, offsetX };
+}
+
+/* الإطار الكامل */
+function drawFrame(t){
+  const { scene, index, progress } = getSceneAtTime(t);
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  drawBackground(scene, t, w, h);
+  drawSceneImage(scene, progress, w, h);
+
+  /* الرسوم الحرة — ظهور تدريجي أثناء التشغيل */
+  (scene.strokes || []).forEach(st => {
+    if(!st.points || st.points.length < 2) return;
+    const maxPts = Math.max(2, Math.floor(st.points.length * Math.min(1, progress * 1.6)));
+    ctx.save();
+    ctx.strokeStyle = st.color || "#38bdf8";
+    ctx.shadowColor = st.color || "#38bdf8";
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = Math.max(2, (st.size || 6) * (w / 540));
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    for(let i = 0; i < maxPts; i++){
+      const pt = st.points[i];
+      if(i === 0) ctx.moveTo(pt.x * w, pt.y * h); else ctx.lineTo(pt.x * w, pt.y * h);
+    }
+    ctx.stroke(); ctx.restore();
+  });
+
+  /* شارة رقم المشهد */
+  ctx.save();
+  ctx.fillStyle = "rgba(56,189,248,0.22)";
+  const badgeW = w * 0.32, badgeH = h * 0.04;
+  ctx.fillRect(w / 2 - badgeW / 2, h * (scene.textY / 100) - h * 0.155, badgeW, badgeH);
+  ctx.fillStyle = "#7dd3fc";
+  ctx.font = "bold " + Math.round(w * 0.026) + "px Tahoma, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("المشهد " + (index + 1), w / 2, h * (scene.textY / 100) - h * 0.155 + badgeH / 2);
+  ctx.restore();
+
+  /* العنوان مع الحركة المختارة */
+  const tr = textTransform(scene.textAnim || "fade", progress, t);
+  ctx.save();
+  ctx.globalAlpha = tr.alpha;
+  ctx.translate(w / 2 + tr.offsetX, h * (scene.textY / 100) + tr.offsetY);
+  ctx.scale(tr.scale, tr.scale);
+  ctx.fillStyle = scene.color || "#ffffff";
+  ctx.font = "800 " + Math.round(w * (scene.fontSize || 6) / 100) + "px Tahoma, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  let title = scene.title || "";
+  if(scene.textAnim === "typewriter" && playing){
+    title = title.slice(0, Math.ceil(progress * title.length));
+    if(Math.floor(t * 3) % 2 === 0) title += "▍";
+  } else if(scene.textAnim === "typewriter"){
+    title = title.slice(0, Math.ceil(progress * title.length));
+  }
+  wrapText(ctx, title, 0, 0, w * 0.86, Math.round(w * (scene.fontSize || 6) / 100) * 1.25);
+  ctx.restore();
+
+  /* نص التعليق السفلي (الترجمة) */
+  if(scene.showSubtitle && state.subtitleStyle !== "none" && scene.voice){
+    ctx.save();
+    const fs = Math.round(w * 0.032);
+    ctx.font = "600 " + fs + "px Tahoma, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const cy = h * 0.8;
+    const maxW = w * 0.84;
+    const words = String(scene.voice).split(/\s+/);
+    let line = "", lines = [];
+    words.forEach(wd => {
+      const test = line + wd + " ";
+      if(ctx.measureText(test).width > maxW && line){ lines.push(line.trim()); line = wd + " "; }
+      else line = test;
+    });
+    lines.push(line.trim());
+    lines.slice(0, 3).forEach((l, i) => {
+      const y = cy + (i - (Math.min(lines.length, 3) - 1) / 2) * fs * 1.5;
+      if(state.subtitleStyle === "bar"){
+        const tw = ctx.measureText(l).width;
+        ctx.fillStyle = "rgba(2,6,23,0.72)";
+        const pad = fs * 0.5;
+        ctx.beginPath();
+        ctx.roundRect(w / 2 - tw / 2 - pad, y - fs * 0.75, tw + pad * 2, fs * 1.5, fs * 0.6);
+        ctx.fill();
+        ctx.fillStyle = "#f8fafc";
       } else {
-        grad.addColorStop(0, "#111827"); grad.addColorStop(1, "#060912");
+        ctx.strokeStyle = "rgba(2,6,23,0.95)"; ctx.lineWidth = fs / 5;
+        ctx.strokeText(l, w / 2, y);
+        ctx.fillStyle = "#f8fafc";
       }
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillText(l, w / 2, y);
+    });
+    ctx.restore();
+  }
 
-      // صورة مرفوعة مع حركة Ken Burns
-      if (scene.img) {
-        const scale = 1 + progress * 0.08;
-        ctx.save();
-        ctx.translate(w / 2, h / 2);
-        ctx.scale(scale, scale);
-        ctx.globalAlpha = 0.55;
-        ctx.drawImage(scene.img, -w / 2, -h / 2, w, h);
-        ctx.restore();
-      }
-
-      // رسومات مولّدة حياً
-      ctx.save();
-      if (scene.bgType === "particles" || scene.bgType === "gold") {
-        for (let i = 0; i < 28; i++) {
-          const px = ((i * 97 + t * 45) % w);
-          const py = ((i * 151 + Math.sin(t + i) * 60 + h) % h);
-          ctx.beginPath();
-          ctx.fillStyle = scene.bgType === "gold" ? "rgba(245,158,11,0.35)" : "rgba(56,189,248,0.35)";
-          ctx.arc(px, py, (i % 4) + 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (scene.bgType === "grid") {
-        ctx.strokeStyle = "rgba(56,189,248,0.14)";
-        ctx.lineWidth = 1;
-        const step = Math.round(w / 10);
-        const offset = (t * 30) % step;
-        for (let x = offset; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-        for (let y = offset; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-      } else if (scene.bgType === "waves") {
-        ctx.strokeStyle = "rgba(168,85,247,0.4)";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += 12) {
-          const y = h * 0.72 + Math.sin(x * 0.015 + t * 4) * 35;
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // الرسوم الحرة المتحركة تدريجياً (Animated Stroke Reveal)
-      (scene.strokes || []).forEach(st => {
-        if (!st.points || st.points.length < 2) return;
-        const maxPts = Math.max(2, Math.floor(st.points.length * Math.min(1, progress * 1.6)));
-        ctx.save();
-        ctx.strokeStyle = st.color || "#38bdf8";
-        ctx.shadowColor = st.color || "#38bdf8";
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = Math.max(4, w * 0.008);
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        for (let i = 0; i < maxPts; i++) {
-          const pt = st.points[i];
-          if (i === 0) ctx.moveTo(pt.x * w, pt.y * h);
-          else ctx.lineTo(pt.x * w, pt.y * h);
-        }
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      // انتقالات النص
-      ctx.save();
-      let alpha = 1, scale = 1, offsetY = 0;
-      if (scene.transition === "fade") alpha = Math.min(1, progress * 4);
-      if (scene.transition === "zoom") scale = 0.9 + Math.min(0.1, progress * 0.4);
-      if (scene.transition === "slide") offsetY = (1 - Math.min(1, progress * 4)) * 40;
-
-      ctx.globalAlpha = alpha;
-      ctx.translate(w / 2, h * 0.45 + offsetY);
-      ctx.scale(scale, scale);
-
-      // شارة رقم المشهد
-      ctx.fillStyle = "rgba(56,189,248,0.2)";
-      const badgeW = w * 0.34, badgeH = h * 0.042;
-      ctx.fillRect(-badgeW / 2, -h * 0.16, badgeW, badgeH);
-      ctx.fillStyle = "#38bdf8";
-      ctx.font = `bold ${Math.round(w * 0.028)}px Tahoma, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.fillText(`المشهد ${index + 1}`, 0, -h * 0.16 + badgeH * 0.68);
-
-      // العنوان الرئيسي
-      ctx.fillStyle = scene.color || "#ffffff";
-      ctx.font = `800 ${Math.round(w * 0.058)}px Tahoma, sans-serif`;
-      wrapText(ctx, scene.title, 0, 0, w * 0.84, Math.round(w * 0.075));
-
-      // نص التعليق الصوتي السفلي (Captions)
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = `500 ${Math.round(w * 0.034)}px Tahoma, sans-serif`;
-      wrapText(ctx, scene.voice, 0, h * 0.18, w * 0.82, Math.round(w * 0.048));
-      ctx.restore();
-
-      // الموجات الصوتية التفاعلية
-      if (document.getElementById("spectrumToggle").checked) {
-        const bars = 24;
-        const barW = (w * 0.6) / bars;
-        const startX = w * 0.2;
-        for (let b = 0; b < bars; b++) {
-          const bh = (Math.abs(Math.sin(t * 7 + b * 0.6)) * 0.7 + 0.2) * (h * 0.045);
-          ctx.fillStyle = b % 2 === 0 ? "#38bdf8" : "#a855f7";
-          ctx.fillRect(startX + b * barW, h * 0.88 - bh, barW * 0.65, bh);
-        }
-      }
-
-      // شريط التقدم السفلي
-      const total = getTotalDuration();
-      ctx.fillStyle = "rgba(255,255,255,0.15)";
-      ctx.fillRect(0, h - 8, w, 8);
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(0, h - 8, w * (t / Math.max(0.1, total)), 8);
-
-      document.getElementById("timeDisplay").textContent = `${t.toFixed(1)}s / ${total.toFixed(1)}s`;
+  /* الموجات الصوتية */
+  if(state.showSpectrum && $("spectrumToggle").checked){
+    const bars = 26, barW = (w * 0.62) / bars, startX = w * 0.19;
+    for(let b = 0; b < bars; b++){
+      const bh = (Math.abs(Math.sin(t * 7 + b * 0.6)) * 0.7 + 0.2) * (h * 0.045);
+      ctx.fillStyle = b % 2 === 0 ? "#38bdf8" : "#a855f7";
+      ctx.fillRect(startX + b * barW, h * 0.885 - bh, barW * 0.65, bh);
     }
+  }
 
-    function loop(ts) {
-      if (!lastTs) lastTs = ts;
-      const dt = (ts - lastTs) / 1000;
-      lastTs = ts;
-      if (playing) {
-        currentTime += dt;
-        const total = getTotalDuration();
-        if (currentTime >= total) {
-          currentTime = 0;
-          playing = false;
-          document.getElementById("playPauseBtn").textContent = "▶️ تشغيل";
-        }
+  /* العلامة المائية */
+  if(state.showWatermark && state.watermarkText){
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 " + Math.round(w * 0.024) + "px Tahoma, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const m = w * 0.04;
+    const x = state.watermarkPos.includes("l") ? m + w * 0.09 : w - m - w * 0.09;
+    const y = state.watermarkPos.includes("t") ? m + h * 0.02 : h - m - h * 0.02;
+    ctx.fillText(state.watermarkText, x, y);
+    ctx.restore();
+  }
+
+  /* شريط التقدم السفلي */
+  const total = getTotalDuration();
+  ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(0, h - 8, w, 8);
+  ctx.fillStyle = "#38bdf8"; ctx.fillRect(0, h - 8, w * Math.min(1, t / Math.max(0.1, total)), 8);
+
+  $("timeDisplay").textContent = t.toFixed(1) + " / " + total.toFixed(1) + " ث";
+  if(!exporting) $("seekSlider").value = total ? (t / total) * 100 : 0;
+  updatePlayhead();
+}
+
+/* حلقة الرسم الرئيسية */
+function loop(ts){
+  if(!lastTs) lastTs = ts;
+  const dt = Math.min(0.1, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if(playing){
+    currentTime += dt;
+    const total = getTotalDuration();
+    if(currentTime >= total){
+      if(state.loop && !exporting){ currentTime = 0; if(musicAudioEl) musicAudioEl.currentTime = 0; }
+      else { currentTime = total; playing = false; $("playPauseBtn").textContent = "▶️ تشغيل"; if(musicAudioEl) musicAudioEl.pause(); }
+    }
+  }
+  drawFrame(currentTime);
+  requestAnimationFrame(loop);
+}
+/* polyfill: roundRect للمتصفحات القديمة */
+if(typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+    return this;
+  };
+}
+
+/* إصلاح مرجعية الأبعاد داخل حركات النص */
+textTransform = function(anim, progress, t){
+  const W = canvas.width, H = canvas.height;
+  let alpha = 1, scale = 1, offsetY = 0, offsetX = 0;
+  const ease = 1 - Math.pow(1 - Math.min(1, progress * 3), 3);
+  if(anim === "fade") alpha = Math.min(1, progress * 4);
+  else if(anim === "zoom") scale = 0.86 + ease * 0.19;
+  else if(anim === "slide") offsetY = (1 - ease) * H * 0.08;
+  else if(anim === "bounce") scale = 1 + Math.sin(progress * Math.PI * 3) * 0.14 * (1 - progress);
+  else if(anim === "glitch"){
+    const cell = Math.floor(t * 12);
+    offsetX = (seededRand(cell) - 0.5) * W * 0.014;
+    alpha = seededRand(cell + 5) > 0.12 ? 1 : 0.65;
+  }
+  return { alpha, scale, offsetY, offsetX };
+};
+
+/* ----------------------- 6) الخط الزمني ----------------------- */
+const PX_PER_SEC = 60, TRACK_OFFSET = 88;
+let dragIndex = null;
+
+function renderTimeline(){
+  const total = getTotalDuration();
+  const contentW = Math.max(300, total * PX_PER_SEC);
+  const ruler = $("ruler");
+  const wrap = $("tracksWrap");
+  ruler.style.width = contentW + "px";
+  wrap.style.width = (TRACK_OFFSET + contentW + 20) + "px";
+
+  /* المسطرة */
+  ruler.innerHTML = "";
+  for(let s = 0; s <= Math.ceil(total); s++){
+    const tick = document.createElement("div");
+    tick.className = "tick";
+    tick.style.left = (s * PX_PER_SEC) + "px";
+    tick.textContent = s % 5 === 0 ? s + "ث" : "";
+    ruler.appendChild(tick);
+  }
+
+  /* المسارات */
+  const defs = [
+    { key:"title",  label:s => String(s.title || "").slice(0, 24) },
+    { key:"voice",  label:s => String(s.voice || "").slice(0, 24) },
+    { key:"draw",   label:s => (s.strokes && s.strokes.length) ? "✏️ " + s.strokes.length + " ضربة" : "—" }
+  ];
+  let acc = 0;
+  document.querySelectorAll(".track").forEach((row, ri) => {
+    row.querySelectorAll(".clip").forEach(c => c.remove());
+    const def = defs[ri];
+    state.scenes.forEach((sc, idx) => {
+      const clip = document.createElement("div");
+      clip.className = "clip" + (idx === state.selectedIndex ? " active" : "");
+      clip.style.left = (TRACK_OFFSET + acc * PX_PER_SEC) + "px";
+      clip.style.width = Math.max(30, (Number(sc.duration) || 3) * PX_PER_SEC - 4) + "px";
+      const txt = def.label(sc);
+      clip.textContent = (ri === 0 ? (idx + 1) + ". " : "") + txt + " (" + sc.duration + "ث)";
+      clip.title = (sc.title || "") + " — انقر للتحديد، اسحب لإعادة الترتيب";
+      clip.onclick = () => { state.selectedIndex = idx; syncInspector(); renderTimeline(); };
+      if(ri === 0){
+        clip.draggable = true;
+        clip.addEventListener("dragstart", e => { dragIndex = idx; clip.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
+        clip.addEventListener("dragend", () => { dragIndex = null; document.querySelectorAll(".clip").forEach(c => c.classList.remove("dragging","drop-target")); });
+        clip.addEventListener("dragover", e => { e.preventDefault(); clip.classList.add("drop-target"); });
+        clip.addEventListener("dragleave", () => clip.classList.remove("drop-target"));
+        clip.addEventListener("drop", e => {
+          e.preventDefault();
+          if(dragIndex === null || dragIndex === idx) return;
+          const moved = state.scenes.splice(dragIndex, 1)[0];
+          state.scenes.splice(idx, 0, moved);
+          state.selectedIndex = idx;
+          pushHistory(); renderTimeline(); syncInspector(); saveState();
+          toast("↔️ تمت إعادة ترتيب المشاهد");
+        });
       }
-      drawFrame(currentTime);
-      requestAnimationFrame(loop);
+      row.appendChild(clip);
+      acc += (ri === 0) ? 0 : 0; /* acc يُحدَّث مرة واحدة أسفل */
+    });
+    if(ri === 0){ /* إعادة حساب التراكم مرة واحدة لكل الصفوف */
+      acc = 0;
+      state.scenes.forEach(sc => { acc += Number(sc.duration) || 3; });
+      acc = 0;
+      /* إعادة بناء يدوية: نترك acc كما هو ونعيد حسابه داخل الحلقة التالية */
     }
+  });
+  /* إعادة حساب مواضع المقاطع بشكل صحيح (تراكم زمني لكل صف) */
+  document.querySelectorAll(".track").forEach((row, ri) => {
+    let a = 0;
+    row.querySelectorAll(".clip").forEach((clip, idx) => {
+      const sc = state.scenes[idx];
+      clip.style.left = (TRACK_OFFSET + a * PX_PER_SEC) + "px";
+      clip.style.width = Math.max(30, (Number(sc.duration) || 3) * PX_PER_SEC - 4) + "px";
+      a += Number(sc.duration) || 3;
+    });
+  });
+}
 
-    // الرسم الحر بالماوس واللمس
-    function getNormPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
-    }
+/* مؤشر التشغيل الأحمر */
+function updatePlayhead(){
+  const total = getTotalDuration();
+  $("playhead").style.left = (TRACK_OFFSET + Math.min(total, currentTime) * PX_PER_SEC) + "px";
+}
+$("ruler").addEventListener("click", e => {
+  const rect = $("ruler").getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  currentTime = Math.max(0, Math.min(getTotalDuration(), x / PX_PER_SEC));
+  if(musicAudioEl) musicAudioEl.currentTime = currentTime;
+});
 
-    canvas.addEventListener("pointerdown", e => {
-      if (!brushActive) return;
-      drawing = true;
+/* ----------------------- 7) لوحة الخصائص ----------------------- */
+function syncInspector(){
+  const sc = state.scenes[state.selectedIndex] || state.scenes[0];
+  if(!sc) return;
+  $("sceneTitleInput").value = sc.title || "";
+  $("sceneVoiceInput").value = sc.voice || "";
+  $("sceneVisualInput").value = sc.visual || "";
+  $("sceneDurInput").value = sc.duration || 4;
+  $("sceneBgType").value = sc.bgType || "particles";
+  $("sceneColorInput").value = sc.color || "#ffffff";
+  $("sceneTextAnim").value = sc.textAnim || "fade";
+  $("sceneFontSize").value = sc.fontSize || 6;
+  $("fontSizeLabel").textContent = sc.fontSize || 6;
+  $("sceneTextY").value = sc.textY || 45;
+  $("textYLabel").textContent = sc.textY || 45;
+  $("sceneKenBurns").value = sc.kenBurns || "none";
+  $("sceneShowSubtitle").checked = sc.showSubtitle !== false;
+  $("subtitleStyle").value = state.subtitleStyle;
+  $("genBadge").textContent = "الجيل الذكي v" + Number(state.generation).toFixed(1);
+  $("projectNameInput").value = state.projectName || "";
+  $("watermarkText").value = state.watermarkText || "";
+  $("watermarkPos").value = state.watermarkPos || "br";
+  $("watermarkToggle").checked = !!state.showWatermark;
+}
+
+let histTimer = null;
+function commitHistorySoon(){ clearTimeout(histTimer); histTimer = setTimeout(pushHistory, 600); }
+
+function bindInspector(){
+  const ids = ["sceneTitleInput","sceneVoiceInput","sceneVisualInput","sceneDurInput","sceneBgType","sceneColorInput","sceneTextAnim","sceneKenBurns"];
+  ids.forEach(id => {
+    $(id).addEventListener("input", () => {
       const sc = state.scenes[state.selectedIndex];
-      currentStroke = { color: document.getElementById("brushColor").value, points: [getNormPos(e)] };
-      sc.strokes = sc.strokes || [];
-      sc.strokes.push(currentStroke);
+      sc.title = $("sceneTitleInput").value;
+      sc.voice = $("sceneVoiceInput").value;
+      sc.visual = $("sceneVisualInput").value;
+      sc.duration = Math.max(1, Math.min(300, Number($("sceneDurInput").value) || 4));
+      sc.bgType = $("sceneBgType").value;
+      sc.color = $("sceneColorInput").value;
+      sc.textAnim = $("sceneTextAnim").value;
+      sc.kenBurns = $("sceneKenBurns").value;
+      sc.showSubtitle = $("sceneShowSubtitle").checked;
+      renderTimeline(); saveState(); commitHistorySoon();
     });
-    canvas.addEventListener("pointermove", e => {
-      if (!drawing || !currentStroke) return;
-      currentStroke.points.push(getNormPos(e));
-    });
-    window.addEventListener("pointerup", () => {
-      if (drawing) { drawing = false; currentStroke = null; saveState(); }
-    });
+  });
+  $("sceneFontSize").addEventListener("input", () => {
+    const sc = state.scenes[state.selectedIndex];
+    sc.fontSize = Number($("sceneFontSize").value);
+    $("fontSizeLabel").textContent = sc.fontSize;
+    saveState();
+  });
+  $("sceneFontSize").addEventListener("change", pushHistory);
+  $("sceneTextY").addEventListener("input", () => {
+    const sc = state.scenes[state.selectedIndex];
+    sc.textY = Number($("sceneTextY").value);
+    $("textYLabel").textContent = sc.textY;
+    saveState();
+  });
+  $("sceneTextY").addEventListener("change", pushHistory);
+  $("sceneShowSubtitle").addEventListener("change", () => {
+    state.scenes[state.selectedIndex].showSubtitle = $("sceneShowSubtitle").checked;
+    saveState(); pushHistory();
+  });
+  $("subtitleStyle").addEventListener("change", () => { state.subtitleStyle = $("subtitleStyle").value; saveState(); pushHistory(); });
+  $("watermarkText").addEventListener("input", () => { state.watermarkText = $("watermarkText").value; saveState(); });
+  $("watermarkPos").addEventListener("change", () => { state.watermarkPos = $("watermarkPos").value; saveState(); pushHistory(); });
+  $("watermarkToggle").addEventListener("change", () => { state.showWatermark = $("watermarkToggle").checked; saveState(); pushHistory(); });
+}
 
-    // أحداث التحكم
-    document.getElementById("playPauseBtn").onclick = () => {
-      playing = !playing;
-      document.getElementById("playPauseBtn").textContent = playing ? "⏸️ إيقاف مؤقت" : "▶️ تشغيل";
-      if (audioEl) { playing ? audioEl.play() : audioEl.pause(); }
-    };
-    document.getElementById("restartBtn").onclick = () => {
-      currentTime = 0;
-      if (audioEl) audioEl.currentTime = 0;
-    };
-    document.getElementById("aspectSelect").onchange = e => { state.aspect = e.target.value; updateCanvasSize(); saveState(); };
-    document.getElementById("resSelect").onchange = () => updateCanvasSize();
+/* إدارة المشاهد */
+function addScene(){
+  state.scenes.splice(state.selectedIndex + 1, 0, normalizeScene({ duration:4, title:"مشهد جديد", voice:"اكتب نص التعليق الصوتي هنا", visual:"حركة كاميرا ناعمة" }));
+  state.selectedIndex++;
+  pushHistory(); syncInspector(); renderTimeline(); saveState();
+}
+$("addSceneBtn").onclick = addScene;
+$("dupSceneBtn").onclick = () => {
+  const src = state.scenes[state.selectedIndex];
+  const copy = normalizeScene(Object.assign({}, src, { title:(src.title || "") + " — نسخة", strokes:(src.strokes || []).map(s => ({ color:s.color, size:s.size, points:s.points.map(p => ({...p})) })) }));
+  state.scenes.splice(state.selectedIndex + 1, 0, copy);
+  state.selectedIndex++;
+  pushHistory(); syncInspector(); renderTimeline(); saveState();
+  toast("📄 تم تكرار المشهد");
+};
+$("delSceneBtn").onclick = () => {
+  if(state.scenes.length <= 1){ toast("⚠️ لا يمكن حذف آخر مشهد"); return; }
+  state.scenes.splice(state.selectedIndex, 1);
+  state.selectedIndex = Math.max(0, state.selectedIndex - 1);
+  pushHistory(); syncInspector(); renderTimeline(); saveState();
+};
 
-    document.getElementById("brushToggleBtn").onclick = e => {
-      brushActive = !brushActive;
-      e.target.textContent = brushActive ? "✅ الفرشاة مفعّلة (ارسم الآن)" : "🖌️ تفعيل فرشاة النيون";
-    };
-    document.getElementById("clearDrawBtn").onclick = () => {
-      state.scenes[state.selectedIndex].strokes = [];
-      saveState();
-    };
+function syncAll(){
+  syncInspector(); renderTimeline(); updateCanvasSize(); saveState(true);
+}
+/* ----------------------- 8) النقل والتشغيل ----------------------- */
+$("playPauseBtn").onclick = () => {
+  playing = !playing;
+  $("playPauseBtn").textContent = playing ? "⏸️ إيقاف" : "▶️ تشغيل";
+  if(musicAudioEl){ playing ? musicAudioEl.play().catch(()=>{}) : musicAudioEl.pause(); }
+};
+$("restartBtn").onclick = () => {
+  currentTime = 0;
+  if(musicAudioEl) musicAudioEl.currentTime = 0;
+};
+$("seekSlider").addEventListener("input", () => {
+  const total = getTotalDuration();
+  currentTime = (Number($("seekSlider").value) / 100) * total;
+  if(musicAudioEl) musicAudioEl.currentTime = currentTime;
+});
+$("loopToggle").addEventListener("change", () => { state.loop = $("loopToggle").checked; saveState(); });
 
-    // ربط حقول التعديل
-    ["sceneTitleInput", "sceneVoiceInput", "sceneVisualInput", "sceneDurInput", "sceneBgType", "sceneColorInput", "sceneTransition"].forEach(id => {
-      document.getElementById(id).oninput = () => {
-        const sc = state.scenes[state.selectedIndex];
-        sc.title = document.getElementById("sceneTitleInput").value;
-        sc.voice = document.getElementById("sceneVoiceInput").value;
-        sc.visual = document.getElementById("sceneVisualInput").value;
-        sc.duration = Math.max(1, Number(document.getElementById("sceneDurInput").value) || 4);
-        sc.bgType = document.getElementById("sceneBgType").value;
-        sc.color = document.getElementById("sceneColorInput").value;
-        sc.transition = document.getElementById("sceneTransition").value;
-        renderTimeline();
-        saveState();
-      };
-    });
+/* إعدادات الترويسة */
+$("aspectSelect").onchange = e => { state.aspect = e.target.value; updateCanvasSize(); saveState(); pushHistory(); };
+$("resSelect").onchange = e => { state.resolution = Number(e.target.value); updateCanvasSize(); saveState(); pushHistory(); };
+$("fpsSelect").onchange = e => { state.fps = Number(e.target.value); saveState(); };
+$("formatSelect").onchange = e => { state.format = e.target.value; saveState(); };
+$("projectNameInput").addEventListener("input", () => { state.projectName = $("projectNameInput").value; saveState(); });
+$("undoBtn").onclick = undo;
+$("redoBtn").onclick = redo;
 
-    document.getElementById("addSceneBtn").onclick = () => {
-      state.scenes.push({ duration: 4, title: "مشهد جديد", voice: "اكتب نص التعليق الصوتي هنا", visual: "حركة كاميرا ناعمة", bgType: "particles", color: "#ffffff", transition: "fade", strokes: [], img: null });
-      state.selectedIndex = state.scenes.length - 1;
-      syncInspector(); renderTimeline(); saveState();
-    };
-    document.getElementById("delSceneBtn").onclick = () => {
-      if (state.scenes.length <= 1) return;
-      state.scenes.splice(state.selectedIndex, 1);
-      state.selectedIndex = Math.max(0, state.selectedIndex - 1);
-      syncInspector(); renderTimeline(); saveState();
-    };
+/* ----------------------- 9) الرسم الحر ----------------------- */
+function getNormPos(e){
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x:(cx - rect.left) / rect.width, y:(cy - rect.top) / rect.height };
+}
+canvas.addEventListener("pointerdown", e => {
+  if(!brushActive) return;
+  drawing = true;
+  const sc = state.scenes[state.selectedIndex];
+  currentStroke = { color:$("brushColor").value, size:brushSize, points:[getNormPos(e)] };
+  sc.strokes = sc.strokes || [];
+  sc.strokes.push(currentStroke);
+});
+canvas.addEventListener("pointermove", e => { if(drawing && currentStroke) currentStroke.points.push(getNormPos(e)); });
+window.addEventListener("pointerup", () => { if(drawing){ drawing = false; currentStroke = null; saveState(); pushHistory(); } });
+$("brushToggleBtn").onclick = e => {
+  brushActive = !brushActive;
+  e.currentTarget.textContent = brushActive ? "✅ ارسم الآن" : "🖌️ فرشاة";
+};
+$("brushSize").addEventListener("input", () => { brushSize = Number($("brushSize").value); $("brushSizeLabel").textContent = brushSize; });
+$("clearDrawBtn").onclick = () => {
+  state.scenes[state.selectedIndex].strokes = [];
+  saveState(); pushHistory(); toast("🧹 تم مسح الرسم");
+};
 
-    // المخرج الذكي المستقل
-    document.getElementById("generateScriptBtn").onclick = () => {
-      const idea = document.getElementById("ideaInput").value.trim() || "مشروع إبداعي متكامل";
-      const style = document.getElementById("styleSelect").value;
-      const bgMap = { luxury: "gold", tech: "grid", edu: "particles", cinema: "waves" };
-      const colMap = { luxury: "#f59e0b", tech: "#38bdf8", edu: "#ffffff", cinema: "#e2e8f0" };
-      const bg = bgMap[style] || "particles";
-      const col = colMap[style] || "#ffffff";
+/* ----------------------- 10) المخرج الذكي والقوالب ----------------------- */
+const STYLE_MAP = {
+  luxury:  { bg:"gold",     colors:["#f59e0b","#fde68a","#ffffff"], anims:["zoom","fade","slide"] },
+  tech:    { bg:"grid",     colors:["#38bdf8","#22d3ee","#a5f3fc"], anims:["glitch","slide","typewriter"] },
+  edu:     { bg:"particles",colors:["#ffffff","#e2e8f0","#7dd3fc"], anims:["fade","slide","typewriter"] },
+  cinema:  { bg:"starfield",colors:["#e2e8f0","#cbd5e1","#f8fafc"], anims:["fade","zoom","fade"] },
+  energetic:{bg:"waves",    colors:["#f43f5e","#f59e0b","#a855f7"], anims:["bounce","glitch","slide"] }
+};
+const BG_ROTATION = ["particles","grid","waves","gold","aurora","bokeh","starfield"];
+const HOOKS = [
+  "توقف عن فعل هذا الخطأ اليوم",
+  "الحقيقة التي لا يخبرك بها أحد",
+  "في أول 3 ثوانٍ سأغير نظرتك",
+  "أقوى طريقة مجرّبة فعليًا",
+  "ما لا تعرفه عن هذا الموضوع"
+];
+const BODIES = [
+  { t:"المشكلة التي يعاني منها الجميع", v:"اشرح الألم الحقيقي الذي يواجه جمهورك بلغة بسيطة وواضحة." },
+  { t:"الحل المباشر والعملي", v:"قدّم خطوات واضحة يمكن تطبيقها فورًا دون تعقيد." },
+  { t:"دليل ونتيجة ملموسة", v:"أظهر فرقًا قبل وبعد أو رقمًا مذهلًا يبني الثقة." },
+  { t:"نصيحة احترافية نادرة", v:"شارك خدعة من الخبراء لا تجدها في المحتوى المعتاد." },
+  { t:"تفصيل صغير يصنع فرقًا كبيرًا", v:"ركّز على نقطة دقيقة يتجاهلها أغلب الناس." }
+];
+const CLOSERS = [
+  { t:"ابدأ الآن وليس غدًا", v:"ادعُ المشاهد لخطوة واحدة واضحة يمكن تنفيذها اليوم." },
+  { t:"تابعنا للمزيد", v:"أخبرهم أن أفضل المحتوى قادم ولماذا يستحقون المتابعة." },
+  { t:"جرّبها وشاهد الفرق", v:"شجّعهم على التطبيق ومشاركة النتيجة في التعليقات." }
+];
 
-      state.scenes = [
-        { duration: 4, title: idea.slice(0, 32), voice: `اكتشف كيف يغير ${idea} تجربتك من اللحظة الأولى.`, visual: "دخول بصري قوي مع إضاءة مركزة", bgType: bg, color: col, transition: "zoom", strokes: [], img: null },
-        { duration: 6, title: "لماذا هذا الخيار مختلف؟", voice: "تصميم دقيق، سرعة في التنفيذ، ونتائج ملموسة في كل تفصيل.", visual: "حركة عناصر متزامنة مع النص", bgType: "grid", color: "#ffffff", transition: "slide", strokes: [], img: null },
-        { duration: 5, title: "ابدأ التجربة الآن", voice: "اجعل خطوتك القادمة أكثر احترافية ووضوحاً اليوم.", visual: "لقطة ختامية هادئة مع شعار واضح", bgType: bg, color: col, transition: "fade", strokes: [], img: null }
-      ];
+function generateScript(){
+  const idea = $("ideaInput").value.trim() || "مشروع إبداعي متكامل";
+  const style = STYLE_MAP[$("styleSelect").value] || STYLE_MAP.edu;
+  const n = Math.max(2, Math.min(10, Number($("sceneCountInput").value) || 5));
+  const scenes = [];
+  /* مشهد الخطاف */
+  scenes.push(normalizeScene({
+    duration:4, title:idea.slice(0, 34),
+    voice:HOOKS[Math.floor(Math.random() * HOOKS.length)] + " — " + idea + ".",
+    visual:"دخول بصري قوي مع إضاءة مركزة على العنوان",
+    bgType:style.bg, color:style.colors[0], textAnim:style.anims[0]
+  }));
+  /* مشاهد وسطى */
+  const bodyCount = Math.max(1, n - 2);
+  for(let i = 0; i < bodyCount; i++){
+    const b = BODIES[i % BODIES.length];
+    scenes.push(normalizeScene({
+      duration:4 + (i % 3),
+      title:b.t,
+      voice:b.v + " عندما يتعلق الأمر بـ " + idea + "، فالتفاصيل الصغيرة تصنع النتيجة الكبيرة.",
+      visual:"لقطة ديناميكية مع انتقال سلس بين العناصر",
+      bgType:BG_ROTATION[(i + 1) % BG_ROTATION.length],
+      color:style.colors[(i + 1) % style.colors.length],
+      textAnim:style.anims[(i + 1) % style.anims.length]
+    }));
+  }
+  /* مشهد الختام */
+  const c = CLOSERS[Math.floor(Math.random() * CLOSERS.length)];
+  scenes.push(normalizeScene({
+    duration:5, title:c.t,
+    voice:c.v,
+    visual:"لقطة ختامية هادئة مع شعار واضح ودعوة للتفاعل",
+    bgType:style.bg, color:style.colors[2] || style.colors[0], textAnim:"fade"
+  }));
+  state.scenes = scenes;
+  state.selectedIndex = 0;
+  currentTime = 0;
+  pushHistory(); syncInspector(); renderTimeline(); saveState(true);
+  toast("✨ تم توليد " + scenes.length + " مشاهد بأسلوب " + $("styleSelect").selectedOptions[0].textContent);
+}
+$("generateScriptBtn").onclick = generateScript;
+$("sceneCountInput").addEventListener("input", () => { $("sceneCountLabel").textContent = $("sceneCountInput").value; });
+
+const PRESETS = {
+  ad:       { idea:"إعلان فاخر لمنتج يستحق الانتباه", style:"luxury" },
+  tutorial: { idea:"شرح مبسط لأداة رقمية قوية", style:"edu" },
+  intro:    { idea:"مقدمة قناة يوتيوب عن الذكاء الاصطناعي", style:"cinema" },
+  app:      { idea:"عرض تطبيق ذكي يحل مشكلة حقيقية", style:"tech" }
+};
+document.querySelectorAll("[data-preset]").forEach(btn => {
+  btn.onclick = () => {
+    const p = PRESETS[btn.dataset.preset];
+    $("ideaInput").value = p.idea;
+    $("styleSelect").value = p.style;
+    generateScript();
+  };
+});
+
+/* ----------------------- 11) التطور الذاتي ----------------------- */
+$("evolveBtn").onclick = () => {
+  state.generation = Number((state.generation + 0.1).toFixed(1));
+  const palettes = [
+    ["#38bdf8","#a855f7","#f59e0b"], ["#10b981","#38bdf8","#a3e635"],
+    ["#f43f5e","#f59e0b","#fde047"], ["#a855f7","#f472b6","#c084fc"],
+    ["#22d3ee","#818cf8","#38bdf8"], ["#f8fafc","#94a3b8","#e2e8f0"]
+  ];
+  const anims = ["fade","zoom","slide","typewriter","bounce","glitch"];
+  const bgs = ["particles","grid","waves","gold","aurora","rain","snow","bokeh","starfield","glitch"];
+  const pal = palettes[Math.floor(Math.random() * palettes.length)];
+  state.scenes.forEach((sc, i) => {
+    sc.color = pal[i % pal.length];
+    sc.bgType = bgs[Math.floor(Math.random() * bgs.length)];
+    sc.textAnim = anims[Math.floor(Math.random() * anims.length)];
+  });
+  pushHistory(); syncInspector(); renderTimeline(); saveState(true);
+  toast("🧬 تطوّر الاستوديو إلى الجيل v" + state.generation.toFixed(1));
+};
+/* ----------------------- 12) النطق الصوتي ----------------------- */
+function getSelectedVoice(){
+  const name = $("voiceSelect").value;
+  return speechSynthesis.getVoices().find(v => v.name === name) || null;
+}
+function speakScene(idx){
+  if(!("speechSynthesis" in window)){ toast("⚠️ المتصفح لا يدعم النطق"); return; }
+  speechSynthesis.cancel();
+  const sc = state.scenes[idx];
+  if(!sc) return;
+  const u = new SpeechSynthesisUtterance(sc.voice || sc.title);
+  u.lang = "ar-SA";
+  const v = getSelectedVoice(); if(v) u.voice = v;
+  u.rate = Number(state.voiceRate) || 1;
+  speechSynthesis.speak(u);
+}
+$("ttsBtn").onclick = () => speakScene(state.selectedIndex);
+let speakingAll = false;
+$("ttsAllBtn").onclick = () => {
+  if(!("speechSynthesis" in window)){ toast("⚠️ المتصفح لا يدعم النطق"); return; }
+  if(speakingAll){ speechSynthesis.cancel(); speakingAll = false; $("ttsAllBtn").textContent = "🔊 نطق الكل"; return; }
+  speechSynthesis.cancel();
+  speakingAll = true;
+  $("ttsAllBtn").textContent = "⏹️ إيقاف النطق";
+  let i = 0;
+  const next = () => {
+    if(i >= state.scenes.length || !speakingAll){ speakingAll = false; $("ttsAllBtn").textContent = "🔊 نطق الكل"; return; }
+    const sc = state.scenes[i];
+    state.selectedIndex = i; syncInspector(); renderTimeline();
+    const u = new SpeechSynthesisUtterance(sc.voice || sc.title);
+    u.lang = "ar-SA";
+    const v = getSelectedVoice(); if(v) u.voice = v;
+    u.rate = Number(state.voiceRate) || 1;
+    u.onend = () => { i++; next(); };
+    u.onerror = () => { i++; next(); };
+    speechSynthesis.speak(u);
+  };
+  next();
+};
+$("voiceRate").addEventListener("input", () => {
+  state.voiceRate = Number($("voiceRate").value);
+  $("voiceRateLabel").textContent = state.voiceRate.toFixed(1);
+  saveState();
+});
+$("voiceSelect").addEventListener("change", () => { state.voiceName = $("voiceSelect").value; saveState(); });
+function populateVoices(){
+  if(!("speechSynthesis" in window)) return;
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith("ar"));
+  const sel = $("voiceSelect");
+  const current = sel.value;
+  sel.innerHTML = '<option value="">افتراضي النظام</option>';
+  voices.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.name; o.textContent = v.name + " (" + v.lang + ")";
+    sel.appendChild(o);
+  });
+  if(current) sel.value = current;
+}
+if("speechSynthesis" in window){
+  populateVoices();
+  speechSynthesis.onvoiceschanged = populateVoices;
+}
+
+/* ----------------------- 13) الموسيقى والصورة ----------------------- */
+$("audioInput").onchange = e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  if(musicObjectUrl) URL.revokeObjectURL(musicObjectUrl);
+  musicObjectUrl = URL.createObjectURL(file);
+  musicAudioEl = new Audio(musicObjectUrl);
+  musicAudioEl.loop = true;
+  musicAudioEl.volume = state.musicVolume;
+  toast("🎵 تم تحميل: " + file.name + " — ستُدمج في التصدير");
+};
+$("musicVolume").addEventListener("input", () => {
+  state.musicVolume = Number($("musicVolume").value);
+  $("musicVolumeLabel").textContent = Math.round(state.musicVolume * 100) + "%";
+  if(musicAudioEl) musicAudioEl.volume = state.musicVolume;
+  saveState();
+});
+$("spectrumToggle").addEventListener("change", () => { state.showSpectrum = $("spectrumToggle").checked; saveState(); });
+$("bgImageInput").onchange = e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const img = new Image();
+  img.onload = () => { state.scenes[state.selectedIndex].img = img; saveState(); toast("🖼️ تم تعيين الخلفية للمشهد الحالي"); };
+  img.src = URL.createObjectURL(file);
+};
+
+/* ----------------------- 14) حفظ/فتح المشروع ----------------------- */
+function downloadBlob(blob, filename){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function safeName(){ return (state.projectName || "ai-studio-project").replace(/[\\/:*?"<>|]/g, "-").slice(0, 60); }
+$("saveProjectBtn").onclick = () => {
+  const data = Object.assign({}, state, { scenes: state.scenes.map(({img, ...r}) => r) });
+  downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type:"application/json" }), safeName() + ".json");
+  toast("💾 تم تنزيل ملف المشروع");
+};
+$("loadProjectBtn").onclick = () => $("loadProjectInput").click();
+$("loadProjectInput").onchange = e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const p = JSON.parse(reader.result);
+      if(!p || !Array.isArray(p.scenes) || !p.scenes.length) throw new Error("ملف غير صالح");
+      state = Object.assign(defaultState(), p);
+      state.scenes = p.scenes.map(normalizeScene);
       state.selectedIndex = 0;
       currentTime = 0;
-      syncInspector(); renderTimeline(); saveState();
-    };
+      syncHeader(); pushHistory(); syncInspector(); renderTimeline(); saveState(true);
+      toast("📂 تم فتح المشروع: " + (state.projectName || ""));
+    }catch(err){ toast("⚠️ تعذر قراءة الملف: " + err.message); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+};
+function syncHeader(){
+  $("aspectSelect").value = state.aspect;
+  $("resSelect").value = String(state.resolution);
+  $("fpsSelect").value = String(state.fps);
+  $("formatSelect").value = state.format || "webm";
+  $("loopToggle").checked = !!state.loop;
+  $("spectrumToggle").checked = state.showSpectrum !== false;
+  $("musicVolume").value = state.musicVolume;
+  $("musicVolumeLabel").textContent = Math.round(state.musicVolume * 100) + "%";
+  $("voiceRate").value = state.voiceRate;
+  $("voiceRateLabel").textContent = Number(state.voiceRate).toFixed(1);
+  if(state.voiceName) $("voiceSelect").value = state.voiceName;
+  $("projectNameInput").value = state.projectName || "";
+}
 
-    // التطور الذاتي
-    document.getElementById("evolveBtn").onclick = () => {
-      state.generation = Number((state.generation + 0.1).toFixed(1));
-      const palettes = ["#38bdf8", "#f59e0b", "#a855f7", "#10b981", "#f43f5e"];
-      const bgs = ["particles", "grid", "waves", "gold"];
-      const transitions = ["fade", "zoom", "slide"];
-      state.scenes.forEach((sc, i) => {
-        sc.color = palettes[(i + Math.round(state.generation * 10)) % palettes.length];
-        sc.bgType = bgs[(i + Math.round(state.generation * 10)) % bgs.length];
-        sc.transition = transitions[(i + Math.round(state.generation * 10)) % transitions.length];
-      });
-      syncInspector(); renderTimeline(); saveState();
-    };
+/* ----------------------- 15) الجدول والترجمة ----------------------- */
+$("tableBtn").onclick = () => {
+  const tbody = $("storyboardBody");
+  tbody.innerHTML = "";
+  let acc = 0;
+  state.scenes.forEach((sc, i) => {
+    const tr = document.createElement("tr");
+    const td = (txt) => { const d = document.createElement("td"); d.textContent = txt; return d; };
+    tr.appendChild(td(i + 1));
+    tr.appendChild(td(acc + " – " + (acc + sc.duration) + " ث"));
+    tr.appendChild(td(sc.voice || ""));
+    tr.appendChild(td(sc.visual || ""));
+    tbody.appendChild(tr);
+    acc += Number(sc.duration) || 3;
+  });
+  $("tableModal").classList.add("open");
+};
+$("closeModalBtn").onclick = () => $("tableModal").classList.remove("open");
+$("closeHelpBtn").onclick = () => $("helpModal").classList.remove("open");
+$("helpBtn").onclick = () => $("helpModal").classList.add("open");
+$("downloadSrtBtn").onclick = () => {
+  let acc = 0, srt = "";
+  const fmt = s => {
+    const h = String(Math.floor(s / 3600)).padStart(2, "0");
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    const sec = String(Math.floor(s % 60)).padStart(2, "0");
+    const ms = String(Math.round((s % 1) * 1000)).padStart(3, "0");
+    return h + ":" + m + ":" + sec + "," + ms;
+  };
+  state.scenes.forEach((sc, i) => {
+    const d = Number(sc.duration) || 3;
+    srt += (i + 1) + "\n" + fmt(acc) + " --> " + fmt(acc + d) + "\n" + (sc.voice || "") + "\n\n";
+    acc += d;
+  });
+  downloadBlob(new Blob([srt], { type:"text/plain;charset=utf-8" }), safeName() + ".srt");
+  toast("⬇️ تم تنزيل ملف الترجمة SRT");
+};
 
-    // الناطق الصوتي العربي
-    document.getElementById("ttsBtn").onclick = () => {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const sc = state.scenes[state.selectedIndex];
-      const utter = new SpeechSynthesisUtterance(sc.voice || sc.title);
-      utter.lang = "ar-SA";
-      window.speechSynthesis.speak(utter);
-    };
+/* ----------------------- 16) تصدير الكود والفيديو ----------------------- */
+$("exportCodeBtn").onclick = () => {
+  const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  downloadBlob(new Blob([html], { type:"text/html;charset=utf-8" }), "index.html");
+  toast("⬇️ تم تنزيل الكود — ارفعه إلى GitHub مباشرة");
+};
 
-    // رفع صورة خلفية أو ملف صوتي
-    document.getElementById("bgImageInput").onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const img = new Image();
-      img.onload = () => { state.scenes[state.selectedIndex].img = img; };
-      img.src = URL.createObjectURL(file);
-    };
-    document.getElementById("audioInput").onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      audioEl = new Audio(URL.createObjectURL(file));
-    };
+let exportAudioCtx = null;
+function pickRecorderMime(){
+  const prefer = state.format === "mp4" ? ["video/mp4;codecs=avc1", "video/mp4"] : [];
+  const list = prefer.concat(["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]);
+  for(const m of list){ try{ if(MediaRecorder.isTypeSupported(m)) return m; }catch(e){} }
+  return "";
+}
+$("exportVideoBtn").onclick = async () => {
+  if(exporting) return;
+  if(typeof MediaRecorder === "undefined"){ toast("⚠️ متصفحك لا يدعم تسجيل الفيديو"); return; }
+  exporting = true;
+  const btn = $("exportVideoBtn"), oldLabel = btn.textContent;
+  try{
+    const stream = canvas.captureStream(Number(state.fps) || 30);
+    /* دمج الموسيقى في التصدير عبر WebAudio */
+    if(musicAudioEl){
+      try{
+        const AC = window.AudioContext || window.webkitAudioContext;
+        exportAudioCtx = new AC();
+        const srcNode = exportAudioCtx.createMediaStreamSource(musicAudioEl.captureStream());
+        const dest = exportAudioCtx.createMediaStreamDestination();
+        const gain = exportAudioCtx.createGain();
+        gain.gain.value = state.musicVolume;
+        srcNode.connect(gain); gain.connect(dest);
+        dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+      }catch(err){ console.warn("تعذر دمج الصوت:", err); }
+    }
+    const mime = pickRecorderMime();
+    if(state.format === "mp4" && !mime.includes("mp4")) toast("ℹ️ MP4 غير مدعومة — سيتم التصدير بصيغة WebM");
+    const rec = new MediaRecorder(stream, mime ? { mimeType:mime } : undefined);
+    const chunks = [];
+    rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(res => { rec.onstop = res; });
 
-    // الجدول الرباعي وملف SRT
-    document.getElementById("tableBtn").onclick = () => {
-      const tbody = document.getElementById("storyboardBody");
-      tbody.innerHTML = "";
-      let acc = 0;
-      state.scenes.forEach((sc, i) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<td>${i + 1}</td><td>${acc}–${acc + sc.duration} ث</td><td>${sc.voice}</td><td>${sc.visual}</td>`;
-        tbody.appendChild(tr);
-        acc += sc.duration;
-      });
-      document.getElementById("tableModal").classList.add("open");
-    };
-    document.getElementById("closeModalBtn").onclick = () => document.getElementById("tableModal").classList.remove("open");
+    currentTime = 0;
+    playing = true;
+    $("playPauseBtn").textContent = "⏸️ إيقاف";
+    if(musicAudioEl){ musicAudioEl.currentTime = 0; musicAudioEl.volume = 1; musicAudioEl.play().catch(()=>{}); }
+    rec.start(250);
+    const total = getTotalDuration();
+    const t0 = performance.now();
+    await new Promise(res => {
+      const iv = setInterval(() => {
+        const el = (performance.now() - t0) / 1000;
+        btn.textContent = "⏳ تصدير... " + Math.min(100, Math.round((el / total) * 100)) + "%";
+        if(el >= total){ clearInterval(iv); res(); }
+      }, 250);
+    });
+    playing = false;
+    rec.stop();
+    await stopped;
+    if(musicAudioEl) musicAudioEl.pause();
+    if(exportAudioCtx){ exportAudioCtx.close().catch(()=>{}); exportAudioCtx = null; }
+    const type = mime || "video/webm";
+    const ext = type.includes("mp4") ? "mp4" : "webm";
+    downloadBlob(new Blob(chunks, { type }), safeName() + "." + ext);
+    btn.textContent = oldLabel;
+    toast("✅ تم تصدير الفيديو (" + ext.toUpperCase() + ")");
+  }catch(err){
+    console.error(err);
+    btn.textContent = oldLabel;
+    toast("⚠️ فشل التصدير: " + err.message);
+  }
+  exporting = false;
+};
 
-    document.getElementById("downloadSrtBtn").onclick = () => {
-      let acc = 0, srt = "";
-      const fmt = s => {
-        const h = String(Math.floor(s / 3600)).padStart(2, "0");
-        const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-        const sec = String(Math.floor(s % 60)).padStart(2, "0");
-        return `${h}:${m}:${sec},000`;
-      };
-      state.scenes.forEach((sc, i) => {
-        srt += `${i + 1}\n${fmt(acc)} --> ${fmt(acc + sc.duration)}\n${sc.voice}\n\n`;
-        acc += sc.duration;
-      });
-      const blob = new Blob([srt], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "subtitles.srt";
-      a.click();
-    };
+/* ----------------------- 17) اختصارات لوحة المفاتيح ----------------------- */
+document.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if(tag === "input" || tag === "textarea" || tag === "select") return;
+  if(e.code === "Space"){ e.preventDefault(); $("playPauseBtn").click(); }
+  else if(e.key === "ArrowRight"){ currentTime = Math.min(getTotalDuration(), currentTime + (e.shiftKey ? 5 : 1)); }
+  else if(e.key === "ArrowLeft"){ currentTime = Math.max(0, currentTime - (e.shiftKey ? 5 : 1)); }
+  else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))){ e.preventDefault(); redo(); }
+  else if(e.key === "Delete"){ $("delSceneBtn").click(); }
+  else if(e.key.toLowerCase() === "n"){ addScene(); }
+});
 
-    // تصدير الكود لرفعه على GitHub
-    document.getElementById("exportCodeBtn").onclick = () => {
-      const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "index.html";
-      a.click();
-    };
-
-    // تصدير فيديو مباشر MediaRecorder
-    document.getElementById("exportVideoBtn").onclick = async () => {
-      const btn = document.getElementById("exportVideoBtn");
-      btn.textContent = "⏳ جارٍ تصدير الفيديو...";
-      const stream = canvas.captureStream(30);
-      const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
-      const chunks = [];
-      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: "video/webm" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "ai-studio-video.webm";
-        a.click();
-        btn.textContent = "⬇️ تصدير فيديو مباشر";
-      };
-      currentTime = 0;
-      playing = true;
-      recorder.start();
-      setTimeout(() => {
-        playing = false;
-        recorder.stop();
-      }, getTotalDuration() * 1000);
-    };
-
-    updateCanvasSize();
-    syncInspector();
-    renderTimeline();
-    requestAnimationFrame(loop);
-  </script>
+/* ----------------------- 18) الإقلاع ----------------------- */
+syncHeader();
+bindInspector();
+syncInspector();
+renderTimeline();
+updateCanvasSize();
+pushHistory();
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>
